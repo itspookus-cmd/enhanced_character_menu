@@ -2,8 +2,15 @@ name: Build
 
 on:
   push:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'EXCEPTIONS.txt']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'EXCEPTIONS.txt']
   workflow_dispatch:
+
+# a newer push to the same branch replaces a build still running
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   # Same vcpkg commit as vcpkg.json's builtin-baseline
@@ -18,6 +25,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      # CommonLib is most of the compile (about 13 minutes) and only changes when its pinned commit does. The build
+      # folder is kept between runs, keyed on that commit. A fresh checkout stamps every file with the current time,
+      # which would make Ninja rebuild it all, so CommonLib's sources get a fixed old time instead: its cached objects
+      # are then newer and kept, and only our own sources recompile.
+      - name: Pin CommonLib's file times
+        id: commonlib
+        shell: pwsh
+        run: |
+          "commit=$(git rev-parse HEAD:extern/CommonLibSSE)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          $old = Get-Date '2020-01-01'
+          Get-ChildItem extern/CommonLibSSE -Recurse -File -Force | ForEach-Object { $_.LastWriteTime = $old }
+
+      - name: Restore the build folder
+        uses: actions/cache@v4
+        with:
+          path: build/release
+          key: build-${{ env.VCPKG_COMMIT }}-${{ steps.commonlib.outputs.commit }}-${{ hashFiles('vcpkg.json', 'cmake/ports/**', 'CMakeLists.txt', 'CMakePresets.json') }}
+          restore-keys: |
+            build-${{ env.VCPKG_COMMIT }}-${{ steps.commonlib.outputs.commit }}-
 
       - name: Restore vcpkg binary cache
         uses: actions/cache@v4
@@ -44,7 +71,14 @@ jobs:
         run: cmake --preset release
 
       - name: Build
-        run: cmake --build --preset release
+        shell: pwsh
+        run: |
+          # how much was rebuilt, so a cache that stopped working shows in the log
+          $before = (Get-ChildItem build/release -Recurse -Filter *.obj -ErrorAction SilentlyContinue | Measure-Object).Count
+          cmake --build --preset release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $after = Get-ChildItem build/release -Recurse -Filter *.obj | Where-Object { $_.LastWriteTime -gt (Get-Date).AddMinutes(-60) }
+          Write-Host "Object files from the cache: $before. Compiled this run: $(($after | Measure-Object).Count)"
 
       - name: Package
         shell: pwsh
