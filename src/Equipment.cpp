@@ -1,5 +1,7 @@
 #include "Equipment.h"
 
+#include "Icons.h"
+
 // windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
 #undef GetObject
 
@@ -114,6 +116,7 @@ namespace ECM::Equipment
 				if (targets.empty()) {
 					continue;
 				}
+				const std::string model = Icons::ModelPath(object);
 
 				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
 					for (const Slot slot : targets) {
@@ -140,6 +143,7 @@ namespace ECM::Equipment
 							c.formID    = object->GetFormID();
 							c.count     = n;
 							c.listIndex = index;
+							c.model     = model;
 							const char* name = xList->GetDisplayName(object);
 							c.name      = name && *name ? name : BaseName(object);
 							add(c, xList->HasType<RE::ExtraWorn>(), xList->HasType<RE::ExtraWornLeft>());
@@ -154,6 +158,7 @@ namespace ECM::Equipment
 					c.formID = object->GetFormID();
 					c.count  = count - listed;
 					c.name   = BaseName(object);
+					c.model  = model;
 					add(c, false, false);
 				}
 			}
@@ -358,6 +363,7 @@ namespace ECM::Equipment
 			if (a_form) {
 				a_state.formID = a_form->GetFormID();
 				a_state.name   = BaseName(a_form);
+				a_state.model  = Icons::ModelPath(a_form);
 			}
 		};
 

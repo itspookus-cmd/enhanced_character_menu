@@ -2,6 +2,7 @@
 
 #include "CameraOverride.h"
 #include "Equipment.h"
+#include "Icons.h"
 #include "Settings.h"
 
 namespace ECM
@@ -67,6 +68,7 @@ namespace ECM
 		inventoryOpen     = true;
 		Equipment::RequestScan();
 		Equipment::Refresh();
+		Icons::Start();
 
 		const bool spii = GetModuleHandleW(L"ShowPlayerInInventory.dll") != nullptr;
 		logger::info("Inventory opened: enabled={} showing={} centreCamera={} ShowPlayerInInventory.dll {}",

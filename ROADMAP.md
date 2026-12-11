@@ -18,20 +18,22 @@ explains anything that goes wrong.
 
 Unchecked items above were not tested in-game yet.
 
-## Iteration 2: hover grids and equipping (in progress)
+## Iteration 2: hover grids and equipping (done, merged)
 
-- [ ] Hovering a box opens a grid on the column's outer side, as in Destiny, of everything that can go in that slot:
+- [x] Hovering a box opens a grid on the column's outer side, as in Destiny, of everything that can go in that slot:
       armour by slot, weapons/shields/torches/spells by hand, powers and shouts, rings
-- [ ] Tempered, enchanted and renamed copies show separately; stacks show a count
-- [ ] Click to equip, right-click to take off (in the grid, or on the box itself), through the game's own equip system
-- [ ] The grid stays open while the cursor moves into it, scrolls with the mouse wheel past a set number of rows
-- [ ] Count squares beside each box: one lit square per other item for that slot (up to 9)
-- [ ] Settings: grid columns, rows, cell size, count squares on/off
+- [x] Tempered, enchanted and renamed copies show separately; stacks show a count
+- [x] Click to equip, right-click to take off (in the grid, or on the box itself), through the game's own equip system
+- [x] The grid stays open while the cursor moves into it, scrolls with the mouse wheel past a set number of rows
+- [x] Count squares beside each box: one lit square per other item for that slot (up to 9)
+- [x] Settings: grid columns, rows, cell size, count squares on/off
 
-## Iteration 3: item images
+## Iteration 3: item images (in progress)
 
-- [ ] Photograph each item's 3D model with FLICK's model renderer and show it in its box and grid cell
-- [ ] Cache the images on disk so each item is only rendered once
+- [ ] Photograph each item's 3D model with FLICK's model renderer and show it in its box and grid cell,
+      turned to the angle the game's own inventory preview uses (the mesh's BSInvMarker)
+- [ ] Cache the images on disk so each mesh is only rendered once
+- [ ] Settings: pictures on/off, turn and tilt, render again
 - [ ] Icons for things with no model: spells, powers, shouts
 - [ ] Gamepad navigation
 

@@ -6,6 +6,28 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-11: Hover grid tested in-game (verified)
+
+The owner ticked every item on PR #2's checklist: the grid opens on the outer side and stays
+open moving into it; click equips, right-click unequips (grid and box); one-handers, shields,
+torches and spells in each hand; two-handers from the right-hand grid; powers and shouts swap;
+the item list (G) shows the new equipment; long grids scroll; count squares are right.
+So equipping through SKSE's task queue works while a FLICK window holds the mouse.
+
+## 2026-12-11: Item pictures, approach (unverified)
+
+- `BSModelDB::Demand` adds `meshes\` itself and returns the model cache's shared template, so
+  it must be cloned before changing anything (Menu Studio's Backdrop.cpp, same finding).
+- Each item's ground mesh carries the game's inventory preview angle as a `BSInvMarker` extra
+  data named "INV" (Euler XYZ, fixed-range). Applied to the clone's rotation before rendering.
+- FLICK's `RenderModel` (API v9+) photographs a loaded model to a PNG on its writer thread;
+  `transparent` clears the backdrop. Shapes with no loaded texture are skipped, so the render
+  waits 8 frames after the load.
+- Pictures are driven by a self-rescheduling SKSE task, not AdvanceMovie, which stops while a
+  FLICK window holds the mouse (the grid would never get its pictures).
+
+---
+
 ## 2026-12-11: First in-game test of iteration 1 (verified)
 
 Setup: AE, SkyUI, Show Player In Inventory + FLICK, no Menu Studio, no Skyrim Souls RE.
