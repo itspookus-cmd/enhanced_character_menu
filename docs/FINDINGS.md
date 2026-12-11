@@ -35,6 +35,10 @@ Mark anything not yet confirmed in-game as **unverified**.
   over it, so the game keeps the mouse elsewhere. Our boxes use the same pattern.
 - Note from its source: holding input in a FLICK window pauses the Scaleform movie.
 
+- Consequence for us (unverified): while the cursor is over a box, the inventory's
+  `AdvanceMovie` may stop, and our camera tick and equipment refresh run from there.
+  Harmless while the game is paused; watch for a camera stall in testing.
+
 **Grid Inventory**
 - Community Shaders' Frame Generation puts a D3D11-to-D3D12 proxy in place; the backbuffer
   then reads as R10G10B10A2 and is not the presented surface. Matters for iteration 2's
