@@ -28,8 +28,11 @@ if(PROJECT_SOURCE_DIR STREQUAL PROJECT_BINARY_DIR)
 	message(FATAL_ERROR "In-source builds are not allowed. Configure into a build directory.")
 endif()
 
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_DEBUG OFF)
+# No link-time optimisation. It makes every link re-optimise all of CommonLib (minutes in CI) for no
+# noticeable gain in a plugin this size, and objects built with it only link with the exact toolset
+# that made them, which would defeat the cached CommonLib build in CI.
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION OFF)
+set(COMMONLIB_ENABLE_IPO OFF CACHE BOOL "" FORCE)
 
 # ---- CommonLibSSE-NG (alandtse/CommonLibVR, ng branch), SE and AE only ----
 

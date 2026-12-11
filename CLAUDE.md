@@ -15,6 +15,12 @@ background. See README.md and ROADMAP.md.
   confirmed in-game as unverified. Don't delete old entries; correct them with a new one.
 - The DLL is built by GitHub Actions on Windows (`.github/workflows/build.yml`). A change
   isn't done until that build passes.
+- CI keeps the build folder between runs, keyed on the CommonLib commit, and stamps CommonLib's
+  sources with a fixed old time so Ninja keeps its cached objects. A build that only changes
+  our sources should take a few minutes; the Build step's log line says how many objects were
+  compiled. The first build after changing CommonLib, vcpkg or the CMake files is a full one.
+  Caches made on `main` are shared with every branch; a branch's own caches are not.
+- Docs-only changes (`*.md`, `docs/`) don't trigger a build.
 
 ## Code rules
 
