@@ -1,9 +1,9 @@
 name: Build
 
 on:
+  # every branch builds on push. No separate pull_request build: it would build the same commit twice, and a pull
+  # request's build can't use the branch's cache
   push:
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'EXCEPTIONS.txt']
-  pull_request:
     paths-ignore: ['**.md', 'docs/**', 'LICENSE', 'EXCEPTIONS.txt']
   workflow_dispatch:
 
