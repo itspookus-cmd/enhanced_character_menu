@@ -1,3 +1,8 @@
+#include "BoxWindows.h"
+#include "CharacterScreen.h"
+#include "Settings.h"
+#include "SettingsUI.h"
+
 namespace
 {
 	void InitializeLog()
@@ -18,6 +23,22 @@ namespace
 		spdlog::set_pattern("[%H:%M:%S.%e] [%l] %v"s);
 
 		logger::info("{} v{}", Version::PROJECT, Version::NAME);
+	}
+
+	void OnDataLoaded()
+	{
+		// FLICK first: settings, windows and the hotkey all go through it
+		if (!ECM::SettingsUI::Register()) {
+			return;
+		}
+		ECM::Settings::Load();
+		ECM::BoxWindows::Register();
+		ECM::CharacterScreen::GetSingleton()->Install();
+
+		if (!GetModuleHandleW(L"ShowPlayerInInventory.dll")) {
+			logger::warn("Show Player In Inventory isn't loaded. The boxes will show, but the character won't be framed.");
+		}
+		logger::info("Ready");
 	}
 }
 
@@ -47,11 +68,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 
 	SKSE::GetMessagingInterface()->RegisterListener([](SKSE::MessagingInterface::Message* a_msg) {
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {
-			if (!FUCK::Connect("EnhancedCharacterMenu")) {
-				logger::error("Couldn't connect to FLICK. Is FLICK installed and up to date?");
-				return;
-			}
-			logger::info("Connected to FLICK");
+			OnDataLoaded();
 		}
 	});
 	return true;

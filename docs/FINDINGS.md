@@ -6,6 +6,26 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-11: First in-game test of iteration 1 (verified)
+
+Setup: AE, SkyUI, Show Player In Inventory + FLICK, no Menu Studio, no Skyrim Souls RE.
+Screen 2576x1078 (21:9). Default settings.
+
+- **Camera handover works.** `kContinueView` over Show Player In Inventory's resumable
+  session framed the whole body dead centre.
+- **Boxes draw** in both columns at the stage positions, scaled correctly on 21:9.
+- **Equipment read correctly**: Iron War Axe (right hand), Iron Helmet, Iron Armor,
+  Iron Gauntlets, Iron Boots; empty power, left hand, ring, neck; Ring 2 greyed out.
+- **SkyUI item list and item card hidden.**
+- At zoom 0.82 the feet reach down behind the bottom bar. Either lower the default zoom
+  or raise the framing centre. Waiting on the owner's preferred values.
+- Item names overflow the 64-unit boxes ("Iron War Axe" cut to "Iron War"). Placeholder
+  text only; iteration 2 replaces it with item images.
+- No background separation without Menu Studio: expected, the background is Menu Studio's job.
+- Not yet tested: G toggle, wheel zoom, settings panel, layout edit, close/reopen.
+
+---
+
 ## 2026-12-11: Research before iteration 1 (unverified in-game)
 
 **Show Player In Inventory's camera** (source, v3.0.10)
@@ -34,6 +54,10 @@ Mark anything not yet confirmed in-game as **unverified**.
 - Its action strip is a FLICK `IWindow` with `kPassInputToGame` set whenever the cursor isn't
   over it, so the game keeps the mouse elsewhere. Our boxes use the same pattern.
 - Note from its source: holding input in a FLICK window pauses the Scaleform movie.
+
+- Consequence for us (unverified): while the cursor is over a box, the inventory's
+  `AdvanceMovie` may stop, and our camera tick and equipment refresh run from there.
+  Harmless while the game is paused; watch for a camera stall in testing.
 
 **Grid Inventory**
 - Community Shaders' Frame Generation puts a D3D11-to-D3D12 proxy in place; the backbuffer

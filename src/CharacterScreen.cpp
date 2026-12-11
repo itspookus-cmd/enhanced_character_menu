@@ -1,0 +1,178 @@
+#include "CharacterScreen.h"
+
+#include "CameraOverride.h"
+#include "Equipment.h"
+#include "Settings.h"
+
+namespace ECM
+{
+	namespace
+	{
+		// the inventory's per-frame update, which runs while the game's paused. Show Player In Inventory drives its camera
+		// from the same place, so ours ticks at the same point in the frame. vtable hooks chain, so both run
+		struct AdvanceMovieHook
+		{
+			static void thunk(RE::InventoryMenu* a_this, float a_interval, std::uint32_t a_currentTime)
+			{
+				func(a_this, a_interval, a_currentTime);
+				CharacterScreen::GetSingleton()->Tick(a_this, a_interval);
+			}
+
+			static inline REL::Relocation<decltype(thunk)> func;
+
+			static void Install()
+			{
+				REL::Relocation<std::uintptr_t> vtbl{ RE::VTABLE_InventoryMenu[0] };
+				func = vtbl.write_vfunc(0x5, thunk);
+				logger::info("Hooked InventoryMenu::AdvanceMovie");
+			}
+		};
+
+		// SkyUI's lists, then the game's own, then the engine's item list clip as a last resort
+		constexpr std::array<const char*, 2> LIST_PATHS{ "_root.Menu_mc.inventoryLists", "_root.Menu_mc.InventoryLists_mc" };
+	}
+
+	void CharacterScreen::Install()
+	{
+		if (auto* ui = RE::UI::GetSingleton()) {
+			ui->AddEventSink<RE::MenuOpenCloseEvent>(this);
+			logger::info("Listening for menu events");
+		}
+		AdvanceMovieHook::Install();
+	}
+
+	bool CharacterScreen::BoxesVisible() const
+	{
+		return Settings::values.enabled && inventoryOpen.load() && showing.load();
+	}
+
+	RE::BSEventNotifyControl CharacterScreen::ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*)
+	{
+		if (a_event && a_event->menuName == RE::InventoryMenu::MENU_NAME) {
+			if (a_event->opening) {
+				OnOpen();
+			} else {
+				OnClose();
+			}
+		}
+		return RE::BSEventNotifyControl::kContinue;
+	}
+
+	void CharacterScreen::OnOpen()
+	{
+		listHidden        = false;
+		itemDisplayHidden = false;
+		loggedListMissing = false;
+		showing           = Settings::values.openOnCharacter;
+		inventoryOpen     = true;
+		Equipment::Refresh();
+
+		const bool spii = GetModuleHandleW(L"ShowPlayerInInventory.dll") != nullptr;
+		logger::info("Inventory opened: enabled={} showing={} centreCamera={} ShowPlayerInInventory.dll {}",
+			Settings::values.enabled, showing.load(), Settings::values.centreCamera, spii ? "loaded" : "NOT loaded");
+	}
+
+	void CharacterScreen::OnClose()
+	{
+		inventoryOpen = false;
+		CameraOverride::GetSingleton()->Reset();
+		SetItemDisplayHidden(false);
+		listHidden = false;  // the menu and its movie are gone
+
+		if (settingsDirty) {
+			settingsDirty = false;
+			Settings::Save();
+		}
+		logger::info("Inventory closed, everything handed back");
+	}
+
+	void CharacterScreen::Toggle()
+	{
+		if (!inventoryOpen.load()) {
+			return;
+		}
+		showing = !showing.load();
+		logger::info("Toggled to the {}", showing.load() ? "character screen" : "item list");
+	}
+
+	void CharacterScreen::Zoom(int a_direction)
+	{
+		auto& zoom = Settings::values.zoom;
+		zoom       = std::clamp(zoom + Settings::ZOOM_STEP * static_cast<float>(a_direction), Settings::ZOOM_MIN, Settings::ZOOM_MAX);
+		settingsDirty = true;
+		CameraOverride::GetSingleton()->RequestFraming();
+	}
+
+	void CharacterScreen::Tick(RE::InventoryMenu* a_menu, float a_interval)
+	{
+		if (!inventoryOpen.load() || !a_menu) {
+			return;
+		}
+
+		Equipment::Refresh();
+
+		const bool active = BoxesVisible();
+
+		// hidden every frame while showing, as a list can show itself again on a category change. shown once on the way back
+		if (active || listHidden) {
+			SetListHidden(a_menu, active);
+		}
+		if (active != itemDisplayHidden) {
+			SetItemDisplayHidden(active);
+		}
+
+		CameraOverride::GetSingleton()->Tick(active && Settings::values.centreCamera, a_interval);
+	}
+
+	void CharacterScreen::SetListHidden(RE::InventoryMenu* a_menu, bool a_hidden)
+	{
+		auto* movie = a_menu->uiMovie.get();
+		if (!movie) {
+			return;
+		}
+
+		RE::GFxValue clip;
+		const char*  found = nullptr;
+		for (const char* path : LIST_PATHS) {
+			if (movie->GetVariable(&clip, path) && clip.IsDisplayObject()) {
+				found = path;
+				break;
+			}
+		}
+		if (!found) {
+			if (auto* itemList = a_menu->GetRuntimeData().itemList; itemList && itemList->root.IsDisplayObject()) {
+				clip  = itemList->root;
+				found = "itemList->root";
+			}
+		}
+
+		if (!found) {
+			if (!loggedListMissing) {
+				loggedListMissing = true;
+				logger::warn("Couldn't find the inventory's item list to hide. An unusual UI mod?");
+			}
+			listPath = "not found";
+			return;
+		}
+
+		if (listPath.load() != found) {
+			listPath = found;
+		}
+		clip.SetMember("_visible", RE::GFxValue(!a_hidden));
+
+		if (listHidden != a_hidden) {
+			listHidden = a_hidden;
+			logger::info("Item list {} ({})", a_hidden ? "hidden" : "shown", found);
+		}
+	}
+
+	void CharacterScreen::SetItemDisplayHidden(bool a_hidden)
+	{
+		if (itemDisplayHidden == a_hidden) {
+			return;
+		}
+		itemDisplayHidden = a_hidden;
+		// through FLICK, which holds one ask per plugin beside Show Player In Inventory's own setting
+		FUCK::SetItemDisplayHidden(a_hidden, a_hidden);
+	}
+}
