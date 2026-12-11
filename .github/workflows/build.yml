@@ -1,0 +1,61 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Same vcpkg commit as vcpkg.json's builtin-baseline
+  VCPKG_COMMIT: ee12231b20c95013c6638d845d04c91559a1d1ff
+  VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}\vcpkg_cache,readwrite
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Check out (with CommonLib and FLICK API submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\vcpkg_cache
+          key: vcpkg-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json', 'cmake/ports/**') }}
+          restore-keys: vcpkg-${{ env.VCPKG_COMMIT }}-
+
+      - name: Set up vcpkg
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "${{ github.workspace }}\vcpkg_cache" | Out-Null
+          git clone https://github.com/microsoft/vcpkg.git "$env:RUNNER_TEMP\vcpkg"
+          git -C "$env:RUNNER_TEMP\vcpkg" checkout $env:VCPKG_COMMIT
+          & "$env:RUNNER_TEMP\vcpkg\bootstrap-vcpkg.bat" -disableMetrics
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure
+        run: cmake --preset release
+
+      - name: Build
+        run: cmake --build --preset release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "package/SKSE/Plugins"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item build/release/EnhancedCharacterMenu.dll $out
+          Copy-Item build/release/EnhancedCharacterMenu.pdb $out
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: EnhancedCharacterMenu-${{ github.sha }}
+          path: package/
