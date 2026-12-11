@@ -65,6 +65,7 @@ namespace ECM
 		loggedListMissing = false;
 		showing           = Settings::values.openOnCharacter;
 		inventoryOpen     = true;
+		Equipment::RequestScan();
 		Equipment::Refresh();
 
 		const bool spii = GetModuleHandleW(L"ShowPlayerInInventory.dll") != nullptr;
@@ -109,6 +110,7 @@ namespace ECM
 			return;
 		}
 
+		ApplyPendingEquips();
 		Equipment::Refresh();
 
 		const bool active = BoxesVisible();
@@ -164,6 +166,47 @@ namespace ECM
 			listHidden = a_hidden;
 			logger::info("Item list {} ({})", a_hidden ? "hidden" : "shown", found);
 		}
+	}
+
+	void CharacterScreen::ScheduleEquips()
+	{
+		if (auto* tasks = SKSE::GetTaskInterface()) {
+			tasks->AddTask([] { GetSingleton()->ApplyPendingEquips(); });
+		}
+	}
+
+	void CharacterScreen::ApplyPendingEquips()
+	{
+		if (!Equipment::ProcessRequests()) {
+			return;
+		}
+
+		// the hidden item list is told, so it's right when switched back to
+		if (inventoryOpen.load()) {
+			if (auto* ui = RE::UI::GetSingleton()) {
+				if (const auto menu = ui->GetMenu<RE::InventoryMenu>()) {
+					if (auto* itemList = menu->GetRuntimeData().itemList) {
+						itemList->Update(RE::PlayerCharacter::GetSingleton());
+					}
+				}
+			}
+		}
+
+		// queued equips land over the next frame or two, and the movie may be paused, so rescan a few frames from here
+		struct Rescan
+		{
+			static void Run(int a_framesLeft)
+			{
+				Equipment::RequestScan();
+				Equipment::Refresh();
+				if (a_framesLeft > 0) {
+					if (auto* tasks = SKSE::GetTaskInterface()) {
+						tasks->AddTask([a_framesLeft] { Run(a_framesLeft - 1); });
+					}
+				}
+			}
+		};
+		Rescan::Run(3);
 	}
 
 	void CharacterScreen::SetItemDisplayHidden(bool a_hidden)

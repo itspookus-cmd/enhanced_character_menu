@@ -29,6 +29,11 @@ namespace ECM
 		void Zoom(int a_direction);
 		void Tick(RE::InventoryMenu* a_menu, float a_interval);
 
+		// carries out equips queued from the grid, tells the hidden item list, and refreshes the boxes over the next few
+		// frames as the equips land. run through SKSE's task queue, as the inventory's AdvanceMovie can stop while a FLICK
+		// window holds the mouse (noted in Menu Studio's source). any thread may call ScheduleEquips()
+		static void ScheduleEquips();
+
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
@@ -38,6 +43,7 @@ namespace ECM
 		void OnClose();
 		void SetListHidden(RE::InventoryMenu* a_menu, bool a_hidden);
 		void SetItemDisplayHidden(bool a_hidden);
+		void ApplyPendingEquips();
 
 		std::atomic_bool         inventoryOpen{ false };
 		std::atomic_bool         showing{ false };
