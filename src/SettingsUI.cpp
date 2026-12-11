@@ -3,6 +3,7 @@
 #include "BoxWindows.h"
 #include "CameraOverride.h"
 #include "CharacterScreen.h"
+#include "Grid.h"
 #include "Settings.h"
 
 namespace ECM::SettingsUI
@@ -87,6 +88,20 @@ namespace ECM::SettingsUI
 			Slider("Columns up/down", v.columnY, -300.0f, 300.0f, "%.0f", "Moves both columns up (negative) or down (positive).");
 			Slider("Box opacity", v.boxOpacity, 0.0f, 1.0f, "%.2f", "How dark the box backgrounds are.");
 			Check("Show slot names", v.showLabels, "Shows each slot's name inside its box.");
+			Check("Show item counts", v.showCounts, "The small squares beside each box: one lit square for each other item you could put in that slot.");
+
+			FUCK::SeparatorText("Grid");
+			FUCK::SliderInt("Grid columns", &v.gridColumns, 1, 10);
+			FUCK::SetTooltip("How many items across the hover grid shows.");
+			if (FUCK::IsItemDeactivatedAfterEdit()) {
+				Settings::Save();
+			}
+			FUCK::SliderInt("Grid rows", &v.gridRows, 1, 10);
+			FUCK::SetTooltip("How many rows show before the grid scrolls. Scroll with the mouse wheel over it.");
+			if (FUCK::IsItemDeactivatedAfterEdit()) {
+				Settings::Save();
+			}
+			Slider("Grid cell size", v.gridCellScale, 0.4f, 2.0f, "%.2f", "A grid cell's size against a box's.");
 			if (FUCK::Button("Reset layout")) {
 				Settings::ResetLayout();
 				logger::info("[Layout] reset");
@@ -113,7 +128,8 @@ namespace ECM::SettingsUI
 			if (reason && *reason) {
 				FUCK::TextWrapped("Why: %s", reason);
 			}
-			FUCK::Text("Cursor over a box: %s", BoxWindows::AnyHovered() ? "yes" : "no");
+			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
+			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
 			FUCK::TextDisabled("%s", "The same details are written to EnhancedCharacterMenu.log in the SKSE log folder.");
 		}
 

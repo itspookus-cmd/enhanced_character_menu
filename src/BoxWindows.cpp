@@ -1,38 +1,60 @@
 #include "BoxWindows.h"
 
 #include "CharacterScreen.h"
+#include "DrawUtil.h"
 #include "Equipment.h"
+#include "Grid.h"
 #include "Settings.h"
 
 namespace ECM::BoxWindows
 {
+	using namespace DrawUtil;
+
 	namespace
 	{
 		std::array<std::atomic_bool, Settings::BOX_COUNT> g_hovered{};
 
-		float StageScale()
-		{
-			const ImVec2 display = FUCK::GetDisplaySize();
-			return display.y > 0.0f ? display.y / Settings::STAGE_HEIGHT : 1.0f;
-		}
+		// Destiny's count squares: a 3x3 block beside each box, one lit square per other thing for that slot
+		constexpr int COUNT_SQUARES = 9;
 
-		ImU32 Colour(int a_r, int a_g, int a_b, float a_alpha)
+		// the area beside the box that the count squares use, on the column's outer side
+		Rect CountRect(std::size_t a_index, const Rect& a_box)
 		{
-			return IM_COL32(a_r, a_g, a_b, static_cast<int>(std::clamp(a_alpha, 0.0f, 1.0f) * 255.0f));
-		}
-
-		// SetTooltip takes a format string, so a % in an item's name would be read as one
-		std::string Escape(std::string_view a_text)
-		{
-			std::string out;
-			out.reserve(a_text.size());
-			for (const char c : a_text) {
-				out += c;
-				if (c == '%') {
-					out += '%';
-				}
+			const float boxPx = a_box.max.x - a_box.min.x;
+			const float width = Grid::CountAreaWidth(boxPx);
+			const bool  left  = Equipment::SLOTS[a_index].leftColumn;
+			if (left) {
+				return { ImVec2{ a_box.min.x - width, a_box.min.y }, ImVec2{ a_box.min.x, a_box.min.y + width } };
 			}
-			return out;
+			return { ImVec2{ a_box.max.x, a_box.min.y }, ImVec2{ a_box.max.x + width, a_box.min.y + width } };
+		}
+
+		void DrawCountSquares(std::size_t a_index, const Rect& a_box, std::size_t a_others)
+		{
+			const auto  area  = CountRect(a_index, a_box);
+			const float width = area.max.x - area.min.x;
+			if (width <= 0.0f) {
+				return;
+			}
+			const float margin = width * 0.18f;
+			const float cell   = (width - margin) / 3.0f;
+			const float gap    = std::max(1.0f, cell * 0.18f);
+			const bool  left   = Equipment::SLOTS[a_index].leftColumn;
+			// on the left column the squares fill from the box's side outwards, mirrored on the right
+			const float startX = left ? area.max.x - margin - cell * 3.0f : area.min.x + margin;
+
+			const auto lit = std::min<std::size_t>(a_others, COUNT_SQUARES);
+			for (int i = 0; i < COUNT_SQUARES; ++i) {
+				const int    row = i / 3;
+				int          col = i % 3;
+				if (left) {
+					col = 2 - col;
+				}
+				const ImVec2 min{ startX + col * cell + gap * 0.5f, area.min.y + row * cell + gap * 0.5f };
+				const ImVec2 max{ min.x + cell - gap, min.y + cell - gap };
+				const bool   on = static_cast<std::size_t>(i) < lit;
+				FUCK::DrawScreenRectFilled(min, max, on ? Colour(220, 224, 230, 0.75f) : Colour(220, 224, 230, 0.12f), 0.0f);
+			}
 		}
 
 		class BoxWindow final : public FUCK::IWindow
@@ -62,10 +84,8 @@ namespace ECM::BoxWindows
 				auto flags = FUCK::WindowFlags::kNoDecoration | FUCK::WindowFlags::kNoBackground | FUCK::WindowFlags::kNoResize |
 				             FUCK::WindowFlags::kNoMove | FUCK::WindowFlags::kCustomPosition | FUCK::WindowFlags::kIgnoreUserScale |
 				             FUCK::WindowFlags::kNoFocusOnAppearing;
-				const auto   rect  = BoxRect(index);
-				const ImVec2 mouse = FUCK::GetMousePos();
-				const bool   over  = mouse.x >= rect.min.x && mouse.x <= rect.max.x && mouse.y >= rect.min.y && mouse.y <= rect.max.y;
-				if (!over && !dragging) {
+				const auto rect = BoxRect(index);
+				if (!InRect(FUCK::GetMousePos(), rect.min, rect.max) && !dragging) {
 					flags = flags | FUCK::WindowFlags::kPassInputToGame;
 				}
 				return flags;
@@ -80,21 +100,30 @@ namespace ECM::BoxWindows
 
 			void Draw() override
 			{
-				const auto   rect = BoxRect(index);
-				const ImVec2 size = rect.max - rect.min;
-				const ImVec2 pad  = FUCK::GetStyleVarVec(ImGuiStyleVar_WindowPadding);
-				const ImVec2 windowPos{ rect.min.x - pad.x, rect.min.y - pad.y };
-				FUCK::SetWindowPos(windowPos, ImGuiCond_Always);
-				FUCK::SetWindowSize(ImVec2{ size.x + pad.x * 2.0f, size.y + pad.y * 2.0f }, ImGuiCond_Always);
+				const auto   rect  = BoxRect(index);
+				const ImVec2 size  = rect.max - rect.min;
+				const auto   count = CountRect(index, rect);
 
-				// the whole box is one hit area
+				// the window covers the box and its count squares, so nothing drawn is cut off
+				const ImVec2 areaMin{ std::min(rect.min.x, count.min.x), rect.min.y };
+				const ImVec2 areaMax{ std::max(rect.max.x, count.max.x), rect.max.y };
+				const ImVec2 pad = FUCK::GetStyleVarVec(ImGuiStyleVar_WindowPadding);
+				FUCK::SetWindowPos(ImVec2{ areaMin.x - pad.x, areaMin.y - pad.y }, ImGuiCond_Always);
+				FUCK::SetWindowSize(ImVec2{ areaMax.x - areaMin.x + pad.x * 2.0f, areaMax.y - areaMin.y + pad.y * 2.0f }, ImGuiCond_Always);
+
+				// the box is one hit area
 				FUCK::SetCursorScreenPos(rect.min);
 				FUCK::InvisibleButton("##box", size);
 				const bool hovered = FUCK::IsItemHovered();
 				const bool active  = FUCK::IsItemActive();
 				g_hovered[index]   = hovered || active;
 
-				const bool editing = Settings::editLayout.load();
+				const auto  snapshot = Equipment::Get();
+				const auto& state    = (*snapshot)[index];
+				const auto& info     = Equipment::SLOTS[index];
+				const auto& v        = Settings::values;
+				const bool  editing  = Settings::editLayout.load();
+
 				if (editing && active) {
 					const ImVec2 delta = FUCK::GetMouseDelta();
 					const float  scale = StageScale();
@@ -106,44 +135,62 @@ namespace ECM::BoxWindows
 				} else if (dragging) {
 					dragging = false;
 					Settings::Save();
-					logger::info("[Layout] box {} ({}) moved to offset ({:.0f}, {:.0f})", index, Equipment::SLOTS[index].label,
-						Settings::boxOffsets[index].x, Settings::boxOffsets[index].y);
+					logger::info("[Layout] box {} ({}) moved to offset ({:.0f}, {:.0f})", index, info.label, Settings::boxOffsets[index].x,
+						Settings::boxOffsets[index].y);
 				}
 
-				const auto& info  = Equipment::SLOTS[index];
-				const auto  state = Equipment::Get()[index];
-				const auto& v     = Settings::values;
+				if (!editing && hovered && state.available) {
+					Grid::OnBoxHovered(index);
 
-				// the box: a dark translucent tile with a light frame, brighter while hovered, gold while editing
+					// right-click takes off what's in the slot, where the game allows it
+					if (FUCK::IsItemClicked(1) && info.slot != Equipment::Slot::kPower) {
+						const auto equipped = std::ranges::find_if(state.candidates, [](const Equipment::Candidate& a_c) { return a_c.equipped; });
+						if (equipped != state.candidates.end()) {
+							Equipment::Queue({ index, *equipped, true });
+							CharacterScreen::ScheduleEquips();
+						}
+					}
+				}
+				const bool gridOpen = Grid::OpenBox() == static_cast<int>(index);
+
+				// the box: a dark translucent tile with a light frame. bright while hovered or its grid's open, gold while editing
 				const float fill = state.available ? v.boxOpacity : v.boxOpacity * 0.45f;
 				FUCK::DrawScreenRectFilled(rect.min, rect.max, Colour(18, 20, 24, fill), 2.0f);
-				ImU32 frame = Colour(210, 214, 220, hovered ? 0.95f : 0.45f);
+				ImU32 frame = Colour(210, 214, 220, hovered || gridOpen ? 0.95f : 0.45f);
 				if (editing) {
-					frame = Colour(232, 196, 104, hovered || active ? 1.0f : 0.8f);
+					frame = Colour(GOLD_R, GOLD_G, GOLD_B, hovered || active ? 1.0f : 0.8f);
 				}
 				if (!state.available) {
 					frame = Colour(150, 150, 150, 0.25f);
 				}
-				FUCK::DrawScreenRect(rect.min, rect.max, frame, 2.0f, hovered ? 2.0f : 1.0f);
+				FUCK::DrawScreenRect(rect.min, rect.max, frame, 2.0f, hovered || gridOpen ? 2.0f : 1.0f);
 
-				// text: the slot's name on top, what's equipped under it. placeholders until the item pictures arrive
+				if (v.showCounts && state.available) {
+					DrawCountSquares(index, rect, state.Others());
+				}
+
+				// text, sized to the box: the slot's name, then what's equipped. placeholders until the item pictures arrive
 				const float inner = std::max(3.0f, size.x * 0.07f);
-				FUCK::PushTextWrapPos(rect.max.x - inner - windowPos.x);
-				FUCK::SetCursorScreenPos(ImVec2{ rect.min.x + inner, rect.min.y + inner });
+				const float width = size.x - inner * 2.0f;
+				ImVec2      cursor{ rect.min.x + inner, rect.min.y + inner };
+
 				if (v.showLabels) {
-					FUCK::PushFont(FUCK::GetFont(FUCK::Font::kLight));
-					FUCK::TextDisabled("%s", info.label);
+					FUCK::PushFont(FUCK::GetFont(FUCK::Font::kLight), std::max(10.0f, size.y * 0.15f));
+					cursor.y = DrawLines(FitText(info.label, width, 1), cursor, true);
 					FUCK::PopFont();
-					FUCK::SetCursorScreenPos(ImVec2{ rect.min.x + inner, FUCK::GetCursorScreenPos().y });
 				}
+
+				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), std::max(11.0f, size.y * 0.18f));
+				const float lineHeight = FUCK::CalcTextSize("Ag").y;
+				const int   maxLines   = std::max(1, static_cast<int>((rect.max.y - inner - cursor.y) / lineHeight));
 				if (!state.available) {
-					FUCK::TextDisabled("%s", "-");
+					DrawLines({ "-" }, cursor, true);
 				} else if (state.name.empty()) {
-					FUCK::TextDisabled("%s", "Empty");
+					DrawLines({ "Empty" }, cursor, true);
 				} else {
-					FUCK::TextWrapped("%s", state.name.c_str());
+					DrawLines(FitText(state.name, width, maxLines), cursor, false);
 				}
-				FUCK::PopTextWrapPos();
+				FUCK::PopFont();
 
 				if (hovered && !active) {
 					std::string tip = fmt::format("{}: {}", info.label, state.available ? (state.name.empty() ? "Empty" : state.name) : "Unavailable");
@@ -152,15 +199,17 @@ namespace ECM::BoxWindows
 					}
 					if (editing) {
 						tip += "\nDrag to move";
+					} else if (state.available && !state.name.empty() && info.slot != Equipment::Slot::kPower) {
+						tip += "\nRight-click to take it off";
 					}
 					FUCK::SetTooltip(Escape(tip).c_str());
 				}
 			}
 
 		private:
-			std::size_t       index;
-			std::string       id;
-			mutable bool      dragging = false;
+			std::size_t  index;
+			std::string  id;
+			mutable bool dragging = false;
 		};
 
 		std::array<std::unique_ptr<BoxWindow>, Settings::BOX_COUNT> g_windows;
@@ -177,7 +226,8 @@ namespace ECM::BoxWindows
 
 	bool AnyHovered()
 	{
-		return std::ranges::any_of(g_hovered, [](const std::atomic_bool& a_hovered) { return a_hovered.load(); });
+		return Grid::Hovered() ||
+		       std::ranges::any_of(g_hovered, [](const std::atomic_bool& a_hovered) { return a_hovered.load(); });
 	}
 
 	Rect BoxRect(std::size_t a_index)

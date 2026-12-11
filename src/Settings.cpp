@@ -26,6 +26,10 @@ namespace ECM::Settings
 			{ "fColumnY",         &Values::columnY },
 			{ "fBoxOpacity",      &Values::boxOpacity },
 			{ "bShowLabels",      &Values::showLabels },
+			{ "bShowCounts",      &Values::showCounts },
+			{ "iGridColumns",     &Values::gridColumns },
+			{ "iGridRows",        &Values::gridRows },
+			{ "fGridCellScale",   &Values::gridCellScale },
 			{ "iVersion",         &Values::version },
 		} };
 
@@ -51,6 +55,9 @@ namespace ECM::Settings
 			values.boxSize    = std::clamp(values.boxSize, 24.0f, 200.0f);
 			values.boxGap     = std::clamp(values.boxGap, 0.0f, 120.0f);
 			values.boxOpacity = std::clamp(values.boxOpacity, 0.0f, 1.0f);
+			values.gridColumns   = std::clamp(values.gridColumns, 1, 10);
+			values.gridRows      = std::clamp(values.gridRows, 1, 10);
+			values.gridCellScale = std::clamp(values.gridCellScale, 0.4f, 2.0f);
 		}
 	}
 
@@ -112,6 +119,9 @@ namespace ECM::Settings
 		values.rightColumnX = defaults.rightColumnX;
 		values.columnY      = defaults.columnY;
 		values.boxOpacity   = defaults.boxOpacity;
+		values.gridColumns   = defaults.gridColumns;
+		values.gridRows      = defaults.gridRows;
+		values.gridCellScale = defaults.gridCellScale;
 		boxOffsets.fill(ImVec2{});
 		Save();
 	}

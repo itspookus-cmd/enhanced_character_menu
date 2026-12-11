@@ -1,40 +1,343 @@
 #include "Equipment.h"
 
+// windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
+#undef GetObject
+
 namespace ECM::Equipment
 {
 	namespace
 	{
 		using BipedSlot = RE::BGSBipedObjectForm::BipedObjectSlot;
 
-		std::mutex g_lock;
-		Snapshot   g_snapshot;
+		// how often the inventory is rescanned while the menu's open, in frames, besides after every equip
+		constexpr std::uint32_t RESCAN_FRAMES = 30;
 
-		void Fill(SlotState& a_state, RE::TESForm* a_form)
+		std::mutex                      g_snapshotLock;
+		std::shared_ptr<const Snapshot> g_snapshot = std::make_shared<Snapshot>();
+
+		// main thread only
+		std::array<std::vector<Candidate>, Settings::BOX_COUNT> g_candidates;
+		std::uint32_t                                           g_framesSinceScan = 0;
+		std::atomic_bool                                        g_scanDue{ true };
+
+		std::mutex           g_requestLock;
+		std::vector<Request> g_requests;
+
+		constexpr std::size_t Index(Slot a_slot) { return static_cast<std::size_t>(a_slot); }
+
+		const RE::BGSEquipSlot* EquipSlot(RE::DEFAULT_OBJECT a_which)
 		{
-			if (!a_form) {
-				return;
-			}
-			a_state.formID   = a_form->GetFormID();
-			const char* name = a_form->GetName();
-			a_state.name     = name && *name ? name : fmt::format("[{:08X}]", a_state.formID);
+			auto* objects = RE::BGSDefaultObjectManager::GetSingleton();
+			return objects ? objects->GetObject<RE::BGSEquipSlot>(a_which) : nullptr;
 		}
 
-		bool IsTwoHanded(RE::TESForm* a_form)
+		std::string BaseName(RE::TESForm* a_form)
+		{
+			const char* name = a_form ? a_form->GetName() : nullptr;
+			return name && *name ? name : fmt::format("[{:08X}]", a_form ? a_form->GetFormID() : 0);
+		}
+
+		bool IsTwoHanded(const RE::TESForm* a_form)
 		{
 			const auto* weapon = a_form ? a_form->As<RE::TESObjectWEAP>() : nullptr;
-			if (!weapon) {
-				return false;
+			return weapon && (weapon->IsTwoHandedSword() || weapon->IsTwoHandedAxe() || weapon->IsBow() || weapon->IsCrossbow());
+		}
+
+		// which box an armour piece belongs in. a full outfit that covers the head goes with the body
+		std::optional<Slot> ArmorSlot(const RE::TESObjectARMO* a_armor)
+		{
+			if (a_armor->IsShield()) {
+				return Slot::kLeftHand;
 			}
-			switch (weapon->GetWeaponType()) {
-			case RE::WEAPON_TYPE::kTwoHandSword:
-			case RE::WEAPON_TYPE::kTwoHandAxe:
-			case RE::WEAPON_TYPE::kBow:
-			case RE::WEAPON_TYPE::kCrossbow:
-				return true;
-			default:
-				return false;
+			if (a_armor->HasPartOf(BipedSlot::kBody)) {
+				return Slot::kBody;
+			}
+			if (a_armor->HasPartOf(BipedSlot::kHead) || a_armor->HasPartOf(BipedSlot::kHair) || a_armor->HasPartOf(BipedSlot::kCirclet)) {
+				return Slot::kHead;
+			}
+			if (a_armor->HasPartOf(BipedSlot::kHands)) {
+				return Slot::kHands;
+			}
+			if (a_armor->HasPartOf(BipedSlot::kFeet)) {
+				return Slot::kFeet;
+			}
+			if (a_armor->HasPartOf(BipedSlot::kAmulet)) {
+				return Slot::kNeck;
+			}
+			if (a_armor->HasPartOf(BipedSlot::kRing)) {
+				return Slot::kRing1;
+			}
+			return std::nullopt;
+		}
+
+		// the boxes an inventory item can go in
+		std::vector<Slot> TargetsFor(RE::TESBoundObject* a_object)
+		{
+			if (const auto* armor = a_object->As<RE::TESObjectARMO>()) {
+				if (!armor->GetPlayable()) {
+					return {};
+				}
+				if (const auto slot = ArmorSlot(armor)) {
+					return { *slot };
+				}
+				return {};
+			}
+			if (const auto* weapon = a_object->As<RE::TESObjectWEAP>()) {
+				if (!weapon->GetPlayable() || weapon->IsBound()) {
+					return {};
+				}
+				if (IsTwoHanded(weapon)) {
+					return { Slot::kRightHand };
+				}
+				return { Slot::kRightHand, Slot::kLeftHand };
+			}
+			if (const auto* light = a_object->As<RE::TESObjectLIGH>()) {
+				if (light->CanBeCarried()) {
+					return { Slot::kLeftHand };
+				}
+			}
+			return {};
+		}
+
+		void AddInventory(RE::PlayerCharacter* a_player, std::array<std::vector<Candidate>, Settings::BOX_COUNT>& a_out)
+		{
+			auto inventory = a_player->GetInventory([](RE::TESBoundObject& a_object) {
+				return a_object.Is(RE::FormType::Armor) || a_object.Is(RE::FormType::Weapon) || a_object.Is(RE::FormType::Light);
+			});
+
+			for (auto& [object, data] : inventory) {
+				auto& [count, entry] = data;
+				if (!object || count <= 0 || !entry) {
+					continue;
+				}
+				const auto targets = TargetsFor(object);
+				if (targets.empty()) {
+					continue;
+				}
+
+				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
+					for (const Slot slot : targets) {
+						Candidate c = a_base;
+						switch (slot) {
+						case Slot::kRightHand: c.equipped = a_wornRight; break;
+						case Slot::kLeftHand:  c.equipped = a_wornLeft || (a_wornRight && !object->Is(RE::FormType::Weapon)); break;
+						default:               c.equipped = a_wornRight || a_wornLeft; break;
+						}
+						a_out[Index(slot)].push_back(std::move(c));
+					}
+				};
+
+				// each extra list is a distinct copy: tempered, enchanted, renamed, or worn
+				std::int32_t listed = 0;
+				std::int32_t index  = 0;
+				if (entry->extraLists) {
+					for (auto* xList : *entry->extraLists) {
+						if (xList) {
+							const std::int32_t n = std::max(1, xList->GetCount());
+							listed += n;
+
+							Candidate c;
+							c.formID    = object->GetFormID();
+							c.count     = n;
+							c.listIndex = index;
+							const char* name = xList->GetDisplayName(object);
+							c.name      = name && *name ? name : BaseName(object);
+							add(c, xList->HasType<RE::ExtraWorn>(), xList->HasType<RE::ExtraWornLeft>());
+						}
+						++index;
+					}
+				}
+
+				// the rest of the stack, with nothing on it
+				if (count - listed > 0) {
+					Candidate c;
+					c.formID = object->GetFormID();
+					c.count  = count - listed;
+					c.name   = BaseName(object);
+					add(c, false, false);
+				}
 			}
 		}
+
+		class SpellCollector final : public RE::Actor::ForEachSpellVisitor
+		{
+		public:
+			RE::BSContainer::ForEachResult Visit(RE::SpellItem* a_spell) override
+			{
+				if (a_spell && std::ranges::find(spells, a_spell) == spells.end()) {
+					spells.push_back(a_spell);
+				}
+				return RE::BSContainer::ForEachResult::kContinue;
+			}
+
+			std::vector<RE::SpellItem*> spells;
+		};
+
+		void AddMagic(RE::PlayerCharacter* a_player, std::array<std::vector<Candidate>, Settings::BOX_COUNT>& a_out)
+		{
+			RE::TESForm* power = a_player->GetActorRuntimeData().selectedPower;
+			RE::TESForm* right = a_player->GetEquippedObject(false);
+			RE::TESForm* left  = a_player->GetEquippedObject(true);
+
+			SpellCollector collector;
+			a_player->VisitSpells(collector);
+
+			for (auto* spell : collector.spells) {
+				Candidate c;
+				c.formID = spell->GetFormID();
+				c.name   = BaseName(spell);
+				c.kind   = Kind::kSpell;
+
+				switch (spell->GetSpellType()) {
+				case RE::MagicSystem::SpellType::kPower:
+				case RE::MagicSystem::SpellType::kLesserPower:
+				case RE::MagicSystem::SpellType::kVoicePower:
+					c.equipped = power == spell;
+					a_out[Index(Slot::kPower)].push_back(std::move(c));
+					break;
+				case RE::MagicSystem::SpellType::kSpell:
+					{
+						Candidate inRight = c;
+						inRight.equipped  = right == spell;
+						a_out[Index(Slot::kRightHand)].push_back(std::move(inRight));
+						if (!spell->IsTwoHanded()) {
+							c.equipped = left == spell;
+							a_out[Index(Slot::kLeftHand)].push_back(std::move(c));
+						}
+					}
+					break;
+				default:
+					break;
+				}
+			}
+
+			if (auto* data = RE::TESDataHandler::GetSingleton()) {
+				for (auto* shout : data->GetFormArray<RE::TESShout>()) {
+					if (shout && a_player->HasShout(shout)) {
+						Candidate c;
+						c.formID   = shout->GetFormID();
+						c.name     = BaseName(shout);
+						c.kind     = Kind::kShout;
+						c.equipped = power == shout;
+						a_out[Index(Slot::kPower)].push_back(std::move(c));
+					}
+				}
+			}
+		}
+
+		void Scan(RE::PlayerCharacter* a_player)
+		{
+			std::array<std::vector<Candidate>, Settings::BOX_COUNT> next;
+			AddInventory(a_player, next);
+			AddMagic(a_player, next);
+
+			// a ring can only go in the first ring box in vanilla
+			next[Index(Slot::kRing2)].clear();
+
+			for (auto& list : next) {
+				std::ranges::stable_sort(list, [](const Candidate& a, const Candidate& b) {
+					if (a.equipped != b.equipped) {
+						return a.equipped;
+					}
+					if (a.kind != b.kind) {
+						return a.kind < b.kind;
+					}
+					return a.name < b.name;
+				});
+			}
+			g_candidates = std::move(next);
+		}
+
+		// the extra list a candidate meant when it was scanned. the inventory may have changed since, so it's checked by name
+		RE::ExtraDataList* FindList(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object, const Candidate& a_candidate)
+		{
+			auto inventory = a_player->GetInventory([&](RE::TESBoundObject& a_obj) { return &a_obj == a_object; });
+			const auto it  = inventory.find(a_object);
+			if (it == inventory.end() || !it->second.second || !it->second.second->extraLists) {
+				return nullptr;
+			}
+
+			RE::ExtraDataList* byName = nullptr;
+			std::int32_t       index  = 0;
+			for (auto* xList : *it->second.second->extraLists) {
+				if (xList) {
+					const char* name    = xList->GetDisplayName(a_object);
+					const bool  matches = name && a_candidate.name == name;
+					if (index == a_candidate.listIndex && matches) {
+						return xList;
+					}
+					if (matches && !byName) {
+						byName = xList;
+					}
+				}
+				++index;
+			}
+			return byName;
+		}
+
+		void Apply(const Request& a_request)
+		{
+			auto* player  = RE::PlayerCharacter::GetSingleton();
+			auto* manager = RE::ActorEquipManager::GetSingleton();
+			auto* form    = RE::TESForm::LookupByID(a_request.candidate.formID);
+			if (!player || !manager || !form) {
+				logger::warn("[Equip] couldn't find {:08X}", a_request.candidate.formID);
+				return;
+			}
+
+			const Slot slot = SLOTS[a_request.box].slot;
+			const auto* hand = slot == Slot::kLeftHand  ? EquipSlot(RE::DEFAULT_OBJECTS::kLeftHandEquip) :
+			                   slot == Slot::kRightHand ? EquipSlot(RE::DEFAULT_OBJECTS::kRightHandEquip) :
+			                                              nullptr;
+			const char* verb = a_request.unequip ? "unequip" : "equip";
+
+			switch (a_request.candidate.kind) {
+			case Kind::kShout:
+				if (auto* shout = form->As<RE::TESShout>(); shout && !a_request.unequip) {
+					manager->EquipShout(player, shout);
+				}
+				break;
+			case Kind::kSpell:
+				if (auto* spell = form->As<RE::SpellItem>()) {
+					if (slot == Slot::kPower) {
+						if (!a_request.unequip) {
+							manager->EquipSpell(player, spell, EquipSlot(RE::DEFAULT_OBJECTS::kVoiceEquip));
+						}
+					} else if (a_request.unequip) {
+						player->DeselectSpell(spell);
+					} else {
+						manager->EquipSpell(player, spell, spell->IsTwoHanded() ? nullptr : hand);
+					}
+				}
+				break;
+			case Kind::kItem:
+				if (auto* object = form->As<RE::TESBoundObject>()) {
+					RE::ExtraDataList* xList = nullptr;
+					if (a_request.candidate.listIndex >= 0) {
+						xList = FindList(player, object, a_request.candidate);
+						if (!xList) {
+							logger::warn("[Equip] {} is no longer in the inventory as it was", a_request.candidate.name);
+							return;
+						}
+					}
+					// weapons go to the box's hand; armour, shields, two-handers and torches to their own slots
+					const RE::BGSEquipSlot* equipSlot = form->Is(RE::FormType::Weapon) && !IsTwoHanded(form) ? hand : nullptr;
+					if (a_request.unequip) {
+						manager->UnequipObject(player, object, xList, 1, equipSlot);
+					} else {
+						manager->EquipObject(player, object, xList, 1, equipSlot);
+					}
+				}
+				break;
+			}
+
+			logger::info("[Equip] {} {} ({:08X}) in {}", verb, a_request.candidate.name, a_request.candidate.formID, SLOTS[a_request.box].label);
+		}
+	}
+
+	void RequestScan()
+	{
+		g_scanDue = true;
 	}
 
 	void Refresh()
@@ -44,14 +347,25 @@ namespace ECM::Equipment
 			return;
 		}
 
-		Snapshot next{};
-		auto     at = [&](Slot a_slot) -> SlotState& { return next[static_cast<std::size_t>(a_slot)]; };
+		if (g_scanDue.exchange(false) || ++g_framesSinceScan >= RESCAN_FRAMES) {
+			g_framesSinceScan = 0;
+			Scan(player);
+		}
 
-		Fill(at(Slot::kPower), player->GetActorRuntimeData().selectedPower);
+		auto next = std::make_shared<Snapshot>();
+		auto at   = [&](Slot a_slot) -> SlotState& { return (*next)[Index(a_slot)]; };
+		auto fill = [](SlotState& a_state, RE::TESForm* a_form) {
+			if (a_form) {
+				a_state.formID = a_form->GetFormID();
+				a_state.name   = BaseName(a_form);
+			}
+		};
+
+		fill(at(Slot::kPower), player->GetActorRuntimeData().selectedPower);
 
 		RE::TESForm* right = player->GetEquippedObject(false);
 		RE::TESForm* left  = player->GetEquippedObject(true);
-		Fill(at(Slot::kRightHand), right);
+		fill(at(Slot::kRightHand), right);
 
 		if (!left) {
 			left = player->GetWornArmor(BipedSlot::kShield);
@@ -59,9 +373,9 @@ namespace ECM::Equipment
 		if (left && left == right && IsTwoHanded(right)) {
 			at(Slot::kLeftHand).note = "Held in both hands";
 		}
-		Fill(at(Slot::kLeftHand), left);
+		fill(at(Slot::kLeftHand), left);
 
-		Fill(at(Slot::kRing1), player->GetWornArmor(BipedSlot::kRing));
+		fill(at(Slot::kRing1), player->GetWornArmor(BipedSlot::kRing));
 
 		auto& ring2     = at(Slot::kRing2);
 		ring2.available = false;
@@ -74,20 +388,47 @@ namespace ECM::Equipment
 		if (!head) {
 			head = player->GetWornArmor(BipedSlot::kCirclet);
 		}
-		Fill(at(Slot::kHead), head);
+		fill(at(Slot::kHead), head);
 
-		Fill(at(Slot::kBody), player->GetWornArmor(BipedSlot::kBody));
-		Fill(at(Slot::kHands), player->GetWornArmor(BipedSlot::kHands));
-		Fill(at(Slot::kFeet), player->GetWornArmor(BipedSlot::kFeet));
-		Fill(at(Slot::kNeck), player->GetWornArmor(BipedSlot::kAmulet));
+		fill(at(Slot::kBody), player->GetWornArmor(BipedSlot::kBody));
+		fill(at(Slot::kHands), player->GetWornArmor(BipedSlot::kHands));
+		fill(at(Slot::kFeet), player->GetWornArmor(BipedSlot::kFeet));
+		fill(at(Slot::kNeck), player->GetWornArmor(BipedSlot::kAmulet));
 
-		std::scoped_lock lock{ g_lock };
+		for (std::size_t i = 0; i < Settings::BOX_COUNT; ++i) {
+			(*next)[i].candidates = g_candidates[i];
+		}
+
+		std::scoped_lock lock{ g_snapshotLock };
 		g_snapshot = std::move(next);
 	}
 
-	Snapshot Get()
+	std::shared_ptr<const Snapshot> Get()
 	{
-		std::scoped_lock lock{ g_lock };
+		std::scoped_lock lock{ g_snapshotLock };
 		return g_snapshot;
+	}
+
+	void Queue(Request a_request)
+	{
+		std::scoped_lock lock{ g_requestLock };
+		g_requests.push_back(std::move(a_request));
+	}
+
+	bool ProcessRequests()
+	{
+		std::vector<Request> requests;
+		{
+			std::scoped_lock lock{ g_requestLock };
+			requests.swap(g_requests);
+		}
+		for (const auto& request : requests) {
+			Apply(request);
+		}
+		if (!requests.empty()) {
+			g_scanDue = true;
+			return true;
+		}
+		return false;
 	}
 }

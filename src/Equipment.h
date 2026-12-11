@@ -42,19 +42,60 @@ namespace ECM::Equipment
 
 	inline constexpr int ROWS = 5;
 
+	enum class Kind : std::uint8_t
+	{
+		kItem,   // something in the inventory
+		kSpell,  // a known spell or power
+		kShout
+	};
+
+	// one thing that can go in a slot: an inventory stack (or one tempered/enchanted copy of it), a spell, a power or a shout
+	struct Candidate
+	{
+		RE::FormID   formID    = 0;
+		std::string  name;
+		std::int32_t count     = 1;
+		std::int32_t listIndex = -1;  // which of the inventory entry's extra lists, -1 for the plain stack
+		Kind         kind      = Kind::kItem;
+		bool         equipped  = false;
+	};
+
 	struct SlotState
 	{
-		std::string  name;               // what's equipped, empty for nothing
-		RE::FormID   formID    = 0;
-		bool         available = true;   // false for a slot the game doesn't have, e.g. a second ring in vanilla
-		std::string  note;               // why it's unavailable, or extra detail for the tooltip
+		std::string            name;               // what's equipped, empty for nothing
+		RE::FormID             formID    = 0;
+		bool                   available = true;   // false for a slot the game doesn't have, e.g. a second ring in vanilla
+		std::string            note;               // why it's unavailable, or extra detail for the tooltip
+		std::vector<Candidate> candidates;         // everything that can go in this slot, equipped first
+
+		[[nodiscard]] std::size_t Others() const
+		{
+			return static_cast<std::size_t>(std::ranges::count_if(candidates, [](const Candidate& a_c) { return !a_c.equipped; }));
+		}
 	};
 
 	using Snapshot = std::array<SlotState, Settings::BOX_COUNT>;
 
-	// reads what the player has equipped. main thread only
+	// reads what the player has equipped each call, and everything they could equip every so often or when asked.
+	// main thread only
 	void Refresh();
 
-	// the last Refresh(), for drawing on the render thread
-	[[nodiscard]] Snapshot Get();
+	// rescans the inventory on the next Refresh(). any thread
+	void RequestScan();
+
+	// the last Refresh(), for drawing on the render thread. cheap to call
+	[[nodiscard]] std::shared_ptr<const Snapshot> Get();
+
+	struct Request
+	{
+		std::size_t box = 0;
+		Candidate   candidate;
+		bool        unequip = false;
+	};
+
+	// asks for an equip or unequip from any thread. it's carried out on the main thread by ProcessRequests()
+	void Queue(Request a_request);
+
+	// carries out the queued requests. main thread only. returns whether anything was done
+	bool ProcessRequests();
 }

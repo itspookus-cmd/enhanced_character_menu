@@ -33,6 +33,12 @@ namespace ECM::Settings
 		float columnY      = 20.0f;  // positive is down, as on the stage
 		float boxOpacity   = 0.55f;
 		bool  showLabels   = true;
+		bool  showCounts   = true;   // the small squares beside each box, one per other item for that slot
+
+		// hover grid
+		int   gridColumns   = 4;
+		int   gridRows      = 4;      // rows shown before it scrolls
+		float gridCellScale = 0.9f;   // a grid cell's size against a box's
 
 		int version = 0;
 	};

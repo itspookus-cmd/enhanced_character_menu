@@ -2,13 +2,13 @@
 
 Built in iterations. Each one has to work in-game before the next starts.
 
-## Iteration 1: the screen and the camera (in progress)
+## Iteration 1: the screen and the camera (done, merged)
 
-- [ ] When the inventory opens, the character is framed **dead centre** with the **whole body** in view
+- [x] When the inventory opens, the character is framed **dead centre** with the **whole body** in view
 - [ ] **Zoom**: mouse wheel and a settings slider change how much of the screen the character fills
-- [ ] Ten boxes: power, right hand, left hand, ring 1, ring 2 on the left; head, body, hands, feet, neck on the right
-- [ ] Each box shows the name of what's equipped in that slot (placeholder until item images arrive)
-- [ ] The item list is hidden while the character screen shows; a hotkey (G) switches back and forth
+- [x] Ten boxes: power, right hand, left hand, ring 1, ring 2 on the left; head, body, hands, feet, neck on the right
+- [x] Each box shows the name of what's equipped in that slot (placeholder until item images arrive)
+- [x] The item list is hidden while the character screen shows; a hotkey (G) switches back and forth
 - [ ] Settings panel in FLICK: box size, spacing, column positions, opacity, camera zoom and offsets
 - [ ] Layout edit mode: drag each box where you want it
 - [ ] Closing the inventory puts everything back as it was
@@ -16,16 +16,23 @@ Built in iterations. Each one has to work in-game before the next starts.
 **Done when** all of the above works in-game with Show Player In Inventory, and the log
 explains anything that goes wrong.
 
-## Iteration 2: item images
+Unchecked items above were not tested in-game yet.
 
-- [ ] Photograph each equipped item's 3D model with FLICK's model renderer and show it in its box
+## Iteration 2: hover grids and equipping (in progress)
+
+- [ ] Hovering a box opens a grid on the column's outer side, as in Destiny, of everything that can go in that slot:
+      armour by slot, weapons/shields/torches/spells by hand, powers and shouts, rings
+- [ ] Tempered, enchanted and renamed copies show separately; stacks show a count
+- [ ] Click to equip, right-click to take off (in the grid, or on the box itself), through the game's own equip system
+- [ ] The grid stays open while the cursor moves into it, scrolls with the mouse wheel past a set number of rows
+- [ ] Count squares beside each box: one lit square per other item for that slot (up to 9)
+- [ ] Settings: grid columns, rows, cell size, count squares on/off
+
+## Iteration 3: item images
+
+- [ ] Photograph each item's 3D model with FLICK's model renderer and show it in its box and grid cell
 - [ ] Cache the images on disk so each item is only rendered once
 - [ ] Icons for things with no model: spells, powers, shouts
-
-## Iteration 3: hover grids and equipping
-
-- [ ] Hovering a box opens a grid of every matching item in the inventory
-- [ ] Click to equip, right-click to unequip, through the game's own equip system
 - [ ] Gamepad navigation
 
 ## Later
