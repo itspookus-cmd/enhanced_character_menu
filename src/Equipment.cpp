@@ -1,5 +1,8 @@
 #include "Equipment.h"
 
+// windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
+#undef GetObject
+
 namespace ECM::Equipment
 {
 	namespace
