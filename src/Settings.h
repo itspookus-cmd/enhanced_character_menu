@@ -40,6 +40,11 @@ namespace ECM::Settings
 		int   gridRows      = 4;      // rows shown before it scrolls
 		float gridCellScale = 0.9f;   // a grid cell's size against a box's
 
+		// item pictures
+		bool  showIcons = true;
+		float iconYaw   = 0.0f;       // degrees, on top of the game's own inventory angle for each mesh
+		float iconPitch = 0.0f;
+
 		int version = 0;
 	};
 

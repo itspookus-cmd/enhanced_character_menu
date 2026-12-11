@@ -30,6 +30,9 @@ namespace ECM::Settings
 			{ "iGridColumns",     &Values::gridColumns },
 			{ "iGridRows",        &Values::gridRows },
 			{ "fGridCellScale",   &Values::gridCellScale },
+			{ "bShowIcons",       &Values::showIcons },
+			{ "fIconYaw",         &Values::iconYaw },
+			{ "fIconPitch",       &Values::iconPitch },
 			{ "iVersion",         &Values::version },
 		} };
 
@@ -58,6 +61,8 @@ namespace ECM::Settings
 			values.gridColumns   = std::clamp(values.gridColumns, 1, 10);
 			values.gridRows      = std::clamp(values.gridRows, 1, 10);
 			values.gridCellScale = std::clamp(values.gridCellScale, 0.4f, 2.0f);
+			values.iconYaw       = std::clamp(values.iconYaw, -180.0f, 180.0f);
+			values.iconPitch     = std::clamp(values.iconPitch, -90.0f, 90.0f);
 		}
 	}
 

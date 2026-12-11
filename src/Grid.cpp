@@ -4,6 +4,7 @@
 #include "CharacterScreen.h"
 #include "DrawUtil.h"
 #include "Equipment.h"
+#include "Icons.h"
 #include "Settings.h"
 
 namespace ECM::Grid
@@ -244,9 +245,14 @@ namespace ECM::Grid
 						}
 						FUCK::DrawScreenRect(min, max, frame, 2.0f, item.equipped || hovered ? 2.0f : 1.0f);
 
-						// the name, then what kind of thing it is, then how many
-						const auto lines = FitText(item.name, l.cell - textPad * 2.0f, maxLines);
-						DrawLines(lines, ImVec2{ min.x + textPad, min.y + textPad }, false);
+						// its picture, or its name until there is one (and always for spells and shouts)
+						if (const ImTextureID icon = Icons::Get(item.model)) {
+							const float inset = l.cell * 0.05f;
+							FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
+						} else {
+							const auto lines = FitText(item.name, l.cell - textPad * 2.0f, maxLines);
+							DrawLines(lines, ImVec2{ min.x + textPad, min.y + textPad }, false);
+						}
 
 						const ImVec2 bottom{ min.x + textPad, max.y - textPad - lineHeight };
 						if (const char* kind = KindLabel(item, info.slot)) {

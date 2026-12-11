@@ -58,12 +58,14 @@ namespace ECM::Equipment
 		std::int32_t listIndex = -1;  // which of the inventory entry's extra lists, -1 for the plain stack
 		Kind         kind      = Kind::kItem;
 		bool         equipped  = false;
+		std::string  model;               // the mesh its picture is made from, empty for none (spells, shouts)
 	};
 
 	struct SlotState
 	{
 		std::string            name;               // what's equipped, empty for nothing
 		RE::FormID             formID    = 0;
+		std::string            model;              // the equipped item's mesh, for its picture
 		bool                   available = true;   // false for a slot the game doesn't have, e.g. a second ring in vanilla
 		std::string            note;               // why it's unavailable, or extra detail for the tooltip
 		std::vector<Candidate> candidates;         // everything that can go in this slot, equipped first

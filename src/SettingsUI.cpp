@@ -4,6 +4,7 @@
 #include "CameraOverride.h"
 #include "CharacterScreen.h"
 #include "Grid.h"
+#include "Icons.h"
 #include "Settings.h"
 
 namespace ECM::SettingsUI
@@ -102,6 +103,22 @@ namespace ECM::SettingsUI
 				Settings::Save();
 			}
 			Slider("Grid cell size", v.gridCellScale, 0.4f, 2.0f, "%.2f", "A grid cell's size against a box's.");
+
+			FUCK::SeparatorText("Item pictures");
+			Check("Show item pictures", v.showIcons, "Shows each item's 3D model in its box and grid cell. Spells and shouts keep their names.");
+			Slider("Picture turn", v.iconYaw, -180.0f, 180.0f, "%.0f deg",
+				"Turns every picture left or right, on top of the angle the game's own inventory preview uses. Pictures render again at the new angle.");
+			if (FUCK::IsItemDeactivatedAfterEdit()) {
+				Icons::ClearCache();
+			}
+			Slider("Picture tilt", v.iconPitch, -90.0f, 90.0f, "%.0f deg", "Tilts every picture up or down. Pictures render again at the new angle.");
+			if (FUCK::IsItemDeactivatedAfterEdit()) {
+				Icons::ClearCache();
+			}
+			if (FUCK::Button("Render pictures again")) {
+				Icons::ClearCache();
+			}
+			FUCK::SetTooltip("Deletes the saved pictures so every item is photographed again.");
 			if (FUCK::Button("Reset layout")) {
 				Settings::ResetLayout();
 				logger::info("[Layout] reset");
@@ -130,6 +147,12 @@ namespace ECM::SettingsUI
 			}
 			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
 			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
+			const auto icons = Icons::GetStats();
+			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
+				static_cast<int>(icons.failed));
+			if (!icons.lastError.empty()) {
+				FUCK::TextWrapped("Last picture problem: %s", icons.lastError.c_str());
+			}
 			FUCK::TextDisabled("%s", "The same details are written to EnhancedCharacterMenu.log in the SKSE log folder.");
 		}
 

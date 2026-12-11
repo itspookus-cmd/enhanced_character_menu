@@ -4,6 +4,7 @@
 #include "DrawUtil.h"
 #include "Equipment.h"
 #include "Grid.h"
+#include "Icons.h"
 #include "Settings.h"
 
 namespace ECM::BoxWindows
@@ -169,7 +170,14 @@ namespace ECM::BoxWindows
 					DrawCountSquares(index, rect, state.Others());
 				}
 
-				// text, sized to the box: the slot's name, then what's equipped. placeholders until the item pictures arrive
+				// the item's picture, once it's been rendered
+				const ImTextureID icon = state.available ? Icons::Get(state.model) : ImTextureID{};
+				if (icon) {
+					const float inset = size.x * 0.06f;
+					FUCK::AddImage(icon, ImVec2{ rect.min.x + inset, rect.min.y + inset }, ImVec2{ rect.max.x - inset, rect.max.y - inset });
+				}
+
+				// text, sized to the box: the slot's name, then what's equipped unless its picture shows
 				const float inner = std::max(3.0f, size.x * 0.07f);
 				const float width = size.x - inner * 2.0f;
 				ImVec2      cursor{ rect.min.x + inner, rect.min.y + inner };
@@ -187,7 +195,7 @@ namespace ECM::BoxWindows
 					DrawLines({ "-" }, cursor, true);
 				} else if (state.name.empty()) {
 					DrawLines({ "Empty" }, cursor, true);
-				} else {
+				} else if (!icon) {
 					DrawLines(FitText(state.name, width, maxLines), cursor, false);
 				}
 				FUCK::PopFont();
