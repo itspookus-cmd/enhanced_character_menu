@@ -47,8 +47,6 @@ namespace ECM::Settings
 		{
 			return fmt::format("fBox{}{}", a_index, a_axis);
 		}
-}", name, a_axis);
-		}
 
 		void Clamp()
 		{
