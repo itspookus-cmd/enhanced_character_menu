@@ -5,6 +5,7 @@
 #include "Equipment.h"
 #include "Grid.h"
 #include "Icons.h"
+#include "ItemInfo.h"
 #include "Settings.h"
 
 namespace ECM::BoxWindows
@@ -159,17 +160,23 @@ namespace ECM::BoxWindows
 				}
 				const bool gridOpen = Grid::OpenBox() == static_cast<int>(index);
 
-				// the box: a dark translucent tile with a light frame. bright while hovered or its grid's open, gold while editing
-				const float fill = state.available ? v.boxOpacity : v.boxOpacity * 0.45f;
-				FUCK::DrawScreenRectFilled(rect.min, rect.max, Colour(18, 20, 24, fill), 2.0f);
-				ImU32 frame = Colour(210, 214, 220, hovered || gridOpen ? 0.95f : 0.45f);
+				// the box: Destiny's tile, filled with the equipped item's tier colour under a white frame; dark and
+				// translucent when empty. the frame brightens while hovered or its grid's open, and turns gold while editing
+				const bool  filled = state.available && !state.name.empty();
+				const float fill   = state.available ? v.boxOpacity : v.boxOpacity * 0.45f;
+				if (filled) {
+					FUCK::DrawScreenRectFilled(rect.min, rect.max, ItemInfo::TierColour(static_cast<ItemInfo::Tier>(state.tier), 0.92f));
+				} else {
+					FUCK::DrawScreenRectFilled(rect.min, rect.max, Colour(18, 20, 24, fill), 2.0f);
+				}
+				ImU32 frame = Colour(255, 255, 255, hovered || gridOpen ? 1.0f : (filled ? 0.85f : 0.45f));
 				if (editing) {
 					frame = Colour(GOLD_R, GOLD_G, GOLD_B, hovered || active ? 1.0f : 0.8f);
 				}
 				if (!state.available) {
 					frame = Colour(150, 150, 150, 0.25f);
 				}
-				FUCK::DrawScreenRect(rect.min, rect.max, frame, 2.0f, hovered || gridOpen ? 2.0f : 1.0f);
+				FUCK::DrawScreenRect(rect.min, rect.max, frame, filled ? 0.0f : 2.0f, hovered || gridOpen ? 2.5f : 1.5f);
 
 				if (v.showCounts && state.available) {
 					DrawCountSquares(index, rect, state.Others());
@@ -178,7 +185,7 @@ namespace ECM::BoxWindows
 				// the item's picture, once it's been rendered
 				const ImTextureID icon = state.available ? Icons::Get(state.icon) : ImTextureID{};
 				if (icon) {
-					const float inset = size.x * 0.06f;
+					const float inset = size.x * 0.03f;
 					FUCK::AddImage(icon, ImVec2{ rect.min.x + inset, rect.min.y + inset }, ImVec2{ rect.max.x - inset, rect.max.y - inset });
 				}
 
@@ -187,7 +194,7 @@ namespace ECM::BoxWindows
 				const float width = size.x - inner * 2.0f;
 				ImVec2      cursor{ rect.min.x + inner, rect.min.y + inner };
 
-				if (v.showLabels) {
+				if (v.showLabels && !icon) {
 					FUCK::PushFont(FUCK::GetFont(FUCK::Font::kLight), std::max(10.0f, size.y * 0.15f));
 					cursor.y = DrawLines(FitText(info.label, width, 1), cursor, true);
 					FUCK::PopFont();
@@ -205,7 +212,15 @@ namespace ECM::BoxWindows
 				}
 				FUCK::PopFont();
 
-				if (hovered && !active) {
+				if (hovered && !active && !editing && state.available && !state.name.empty()) {
+					// the item's card, on the character's side of the box so it doesn't cover the grid
+					const bool  left = info.leftColumn;
+					const float gap  = 12.0f * StageScale();
+					ItemInfo::RequestCard(state.formID, state.listIndex, state.name, state.icon);
+					ItemInfo::DrawCard(state.formID, state.listIndex, state.name,
+						info.slot != Equipment::Slot::kPower ? "Right-click to take it off" : "",
+						ImVec2{ left ? rect.max.x + gap : rect.min.x - gap, (rect.min.y + rect.max.y) * 0.5f }, left ? 0.0f : 1.0f);
+				} else if (hovered && !active) {
 					std::string tip = fmt::format("{}: {}", info.label, state.available ? (state.name.empty() ? "Empty" : state.name) : "Unavailable");
 					if (!state.note.empty()) {
 						tip += fmt::format("\n{}", state.note);

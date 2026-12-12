@@ -32,8 +32,10 @@ Unchecked items above were not tested in-game yet.
 
 - [x] ~~Photograph each item's 3D model with FLICK's model renderer~~: works, but the angles came out wrong
       (kept as a fallback source)
-- [ ] Pictures from Grid Inventory's icon file (made with the game's own preview), in boxes and grid cells
-- [ ] An icon pack shipped with the mod, made from Grid Inventory's icons, so players don't need Grid Inventory
+- [x] ~~Pictures from Grid Inventory's icon file~~: dropped, see FINDINGS
+- [ ] Destiny-style tiles: posed renders (weapons diagonal, armour upright), tier colours, white frame
+- [ ] Hover card: name, tier and type, stats, enchantment, description
+- [ ] Per-kind picture angles in the settings
 - [ ] Spells pictured from their menu display model
 - [ ] Settings: picture source, render what Grid Inventory hasn't pictured, make pictures again
 - [ ] Icons for things with no model: spells, powers, shouts

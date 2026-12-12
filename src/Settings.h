@@ -13,6 +13,33 @@ namespace ECM::Settings
 	// so it stays round the character on any screen shape
 	inline constexpr float STAGE_HEIGHT = 720.0f;
 
+	// how each kind of item is turned for its picture. weapons, bows and torches lie on the diagonal, grip bottom left;
+	// the rest stand upright, their broad side to the camera. the angles are turned on top of that
+	enum class PoseKind : std::uint8_t
+	{
+		kWeapon,
+		kBow,
+		kTorch,
+		kShield,
+		kHead,
+		kBody,
+		kHands,
+		kFeet,
+		kNeck,
+		kRing,
+		kTotal
+	};
+	inline constexpr std::size_t POSE_KINDS = static_cast<std::size_t>(PoseKind::kTotal);
+	inline constexpr std::array<const char*, POSE_KINDS> POSE_NAMES{ "Weapons", "Bows", "Torches", "Shields", "Helmets", "Body",
+		"Hands", "Feet", "Necklaces", "Rings" };
+
+	struct Pose
+	{
+		float tilt = 0.0f;  // degrees round the screen's left-right axis
+		float turn = 0.0f;  // round its up-down axis
+		float roll = 0.0f;  // round the line of sight
+	};
+
 	struct Values
 	{
 		bool enabled          = true;
@@ -41,11 +68,7 @@ namespace ECM::Settings
 		float gridCellScale = 0.9f;   // a grid cell's size against a box's
 
 		// item pictures
-		bool  showIcons     = true;
-		int   iconSource    = 0;      // 0: Grid Inventory's icon pak, 1: FLICK's model renderer
-		bool  renderMissing = false;  // with Grid Inventory's icons: render what its pak doesn't have with FLICK
-		float iconYaw   = 0.0f;       // degrees, on top of the game's own inventory angle for each mesh
-		float iconPitch = 0.0f;
+		bool showIcons = true;
 
 		int version = 0;
 	};
@@ -54,6 +77,9 @@ namespace ECM::Settings
 
 	// each box's own nudge from its column spot, in stage units
 	inline std::array<ImVec2, BOX_COUNT> boxOffsets{};
+
+	// picture angles, per kind of item
+	inline std::array<Pose, POSE_KINDS> poses{};
 
 	// switches between the character screen and the item list. G by default
 	inline FUCK::ManagedHotkey toggleKey;

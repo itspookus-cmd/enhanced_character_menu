@@ -29,28 +29,21 @@ See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
 Not compatible with [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733),
 which replaces the inventory menu entirely.
 
-## Item pictures
+## Item pictures and tiers
 
-The boxes and grid show pictures from the **icon pack** that comes with this mod
-(`Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack/`): base game, DLC and Creation Club weapons,
-armour, torches and spells. Nothing to set up.
+Each box and grid cell is a Destiny-style tile: the item's picture on its tier colour, under a white frame.
+Pictures are photographed in your game from each item's own 3D model, so texture and mesh replacers show:
+weapons, bows and torches lie on the diagonal with the grip at the bottom left; armour and jewellery stand
+upright. Each kind can be turned further in the settings (*Item pictures > Angles for*). Spells and shouts
+show their names.
 
-Pictures for modded items (optional): run [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733)
-once to photograph your own load order. While Grid Inventory is on, turn this mod off (both change the
-inventory screen). In Grid Inventory's settings (F5), go to Icons and press **Precache All**, then quit
-without saving and turn Grid Inventory off again. Its `GridInventory_icons.pak` stays in MO2's Overwrite,
-and this mod reads it first.
+Tiers, from the item's material keywords: **Exotic** (gold) Daedric artifacts, shouts and master spells;
+**Legendary** (purple) daedric and dragon gear, powers and expert spells; **Rare** (blue) ebony, glass,
+stalhrim, Nordic and Blades; **Uncommon** (green) orcish, dwarven, elven, scaled and the like;
+**Common** (grey) the rest. An enchanted item goes up one tier.
 
-Items with no picture show their name, or can be photographed by this mod instead
-(*Render what has no picture*, in the settings).
-
-### Making the icon pack (mod author)
-
-1. Run Grid Inventory's **Precache All** as above, on a profile without armour or weapon retextures
-   (their pictures would ship in the pack).
-2. Turn this mod back on, open the inventory, and in its settings, under Diagnostics, press **Make icon pack**.
-3. The PNGs are written to `Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack/` (MO2: Overwrite).
-   Put that folder in the release archive next to the DLL.
+Hovering a tile shows the item's card: name, tier and type, damage or armour, weight, value, its
+enchantment's effects and its description.
 
 ## Using it
 
@@ -83,9 +76,8 @@ Set `-DMOD_ROOT=<your MO2 mod folder>` to have each build copied there.
   This mod builds on its camera, and the build setup follows its layout.
 * **Fuzzles**: [FLICK](https://github.com/Fuzzlesz/FUCK_API), the UI framework and camera API.
 * **maartenharms**: [Menu Studio](https://github.com/maartenharms/menu-studio), the studio background.
-* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory). Its item icons are
-  read from its icon file, and the function that finds an item's icon (`ModelSlot32`) is ported from its
-  source (GPL-3.0). Also its measured notes on backbuffer formats and icon capture.
+* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory), for its
+  measured notes on backbuffer formats and icon capture.
 * **alandtse** and the CommonLibSSE-NG contributors: [CommonLibVR (ng)](https://github.com/alandtse/CommonLibVR).
 * The SKSE team.
 

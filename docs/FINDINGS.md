@@ -6,6 +6,25 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: Grid Inventory icons dropped; Destiny-style tiles with our own posed renders (unverified)
+
+- Saw (owner): the icon pack didn't render, and the owner didn't like Grid Inventory's icons anyway.
+  Reference instead: Destiny 2 item tiles (mobalytics.gg/destiny-2/weapons): weapon on the diagonal,
+  tile coloured by tier, hover card with name, tier/type and description.
+- Decided: back to FLICK's RenderModel, posed by the mesh's own principal axes instead of BSInvMarker.
+  Vertices come from BSGraphics::TriShape::rawVertexData (half floats unless VF_FULLPREC), through each
+  shape's world transform. Long axis to the screen diagonal (weapons, bows, torches) or up (armour); thin
+  axis to the camera. Grip end = the end nearer the mesh origin. FLICK's camera at yaw/pitch 0 looks from
+  +Y: screen right -X, up +Z. Per-kind tilt/turn/roll sliders on top, saved in [Pictures].
+- Tiers from material keyword editor IDs; enchanted +1. Destiny's colours: Exotic CEAE33, Legendary 522F65,
+  Rare 5076A3, Uncommon 366F42, Common C3BCB4.
+- Removed: GridIcons (pak reader, icon pack export).
+- Unverified: everything above in-game; whether rawVertexData is kept for loaded ground meshes; which way
+  armour faces after posing; why helmet/gauntlets/boots failed in the first FLICK attempt (the log now
+  says how many shapes and vertices each mesh gave).
+
+---
+
 ## 2026-12-12: Grid Inventory's pak not found on the owner's setup (verified); added a shipped icon pack
 
 - Saw (log): `[GridIcons] Data/SKSE/Plugins/GridInventory_icons.pak: 0 pictures, 0 items (not found)`.

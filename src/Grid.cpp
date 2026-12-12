@@ -5,6 +5,7 @@
 #include "DrawUtil.h"
 #include "Equipment.h"
 #include "Icons.h"
+#include "ItemInfo.h"
 #include "Settings.h"
 
 namespace ECM::Grid
@@ -237,17 +238,17 @@ namespace ECM::Grid
 							CharacterScreen::ScheduleEquips();
 						}
 
-						// the tile: gold framed when equipped
-						FUCK::DrawScreenRectFilled(min, max, Colour(26, 28, 33, hovered ? 0.98f : 0.9f), 2.0f);
-						ImU32 frame = Colour(200, 204, 210, hovered ? 0.9f : 0.3f);
+						// the tile: its tier's colour under a white frame, gold when equipped
+						FUCK::DrawScreenRectFilled(min, max, ItemInfo::TierColour(static_cast<ItemInfo::Tier>(item.tier), hovered ? 1.0f : 0.88f));
+						ImU32 frame = Colour(255, 255, 255, hovered ? 1.0f : 0.7f);
 						if (item.equipped) {
 							frame = Colour(GOLD_R, GOLD_G, GOLD_B, 1.0f);
 						}
-						FUCK::DrawScreenRect(min, max, frame, 2.0f, item.equipped || hovered ? 2.0f : 1.0f);
+						FUCK::DrawScreenRect(min, max, frame, 0.0f, item.equipped || hovered ? 2.5f : 1.5f);
 
 						// its picture, or its name until there is one (and always for spells and shouts)
 						if (const ImTextureID icon = Icons::Get(item.icon)) {
-							const float inset = l.cell * 0.05f;
+							const float inset = l.cell * 0.03f;
 							FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
 						} else {
 							const auto lines = FitText(item.name, l.cell - textPad * 2.0f, maxLines);
@@ -267,16 +268,16 @@ namespace ECM::Grid
 						}
 
 						if (hovered) {
-							std::string tip = item.name;
+							std::string hint = item.equipped ? (CanUnequip(item, info.slot) ? "Equipped. Right-click to take it off" : "Equipped")
+							                                 : "Click to equip";
 							if (item.count > 1) {
-								tip += fmt::format(" (x{})", item.count);
+								hint = fmt::format("You have {}. {}", item.count, hint);
 							}
-							if (item.equipped) {
-								tip += CanUnequip(item, info.slot) ? "\nEquipped. Right-click to take it off" : "\nEquipped";
-							} else {
-								tip += "\nClick to equip";
-							}
-							FUCK::SetTooltip(Escape(tip).c_str());
+							// the card, on the character's side of the grid
+							const float gap = 10.0f * StageScale();
+							ItemInfo::RequestCard(item.formID, item.listIndex, item.name, item.icon);
+							ItemInfo::DrawCard(item.formID, item.listIndex, item.name, hint,
+								ImVec2{ info.leftColumn ? l.max.x + gap : l.min.x - gap, (min.y + max.y) * 0.5f }, info.leftColumn ? 0.0f : 1.0f);
 						}
 						FUCK::PopID();
 					}

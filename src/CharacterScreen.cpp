@@ -3,6 +3,7 @@
 #include "CameraOverride.h"
 #include "Equipment.h"
 #include "Icons.h"
+#include "ItemInfo.h"
 #include "Settings.h"
 
 namespace ECM
@@ -230,6 +231,7 @@ namespace ECM
 			Equipment::Refresh();
 		}
 		Icons::Tick();
+		ItemInfo::Tick();
 	}
 
 	void CharacterScreen::SetItemDisplayHidden(bool a_hidden)

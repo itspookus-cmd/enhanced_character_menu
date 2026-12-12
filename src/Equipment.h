@@ -59,6 +59,7 @@ namespace ECM::Equipment
 		Kind         kind      = Kind::kItem;
 		bool         equipped  = false;
 		std::string  icon;                // its picture's key (see Icons.h), empty for none
+		std::uint8_t tier      = 0;       // ItemInfo::Tier, the tile's colour
 	};
 
 	struct SlotState
@@ -66,6 +67,8 @@ namespace ECM::Equipment
 		std::string            name;               // what's equipped, empty for nothing
 		RE::FormID             formID    = 0;
 		std::string            icon;               // the equipped item's picture key (see Icons.h)
+		std::uint8_t           tier      = 0;      // ItemInfo::Tier of the equipped item
+		std::int32_t           listIndex = -1;     // the equipped copy's extra list, for its card
 		bool                   available = true;   // false for a slot the game doesn't have, e.g. a second ring in vanilla
 		std::string            note;               // why it's unavailable, or extra detail for the tooltip
 		std::vector<Candidate> candidates;         // everything that can go in this slot, equipped first

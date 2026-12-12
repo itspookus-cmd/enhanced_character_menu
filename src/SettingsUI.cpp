@@ -5,7 +5,6 @@
 #include "CharacterScreen.h"
 #include "Grid.h"
 #include "Equipment.h"
-#include "GridIcons.h"
 #include "Icons.h"
 #include "Settings.h"
 
@@ -107,55 +106,36 @@ namespace ECM::SettingsUI
 			Slider("Grid cell size", v.gridCellScale, 0.4f, 2.0f, "%.2f", "A grid cell's size against a box's.");
 
 			FUCK::SeparatorText("Item pictures");
-			if (Check("Show item pictures", v.showIcons, "Shows each item's picture in its box and grid cell. Things with no picture keep their names.")) {
+			if (Check("Show item pictures", v.showIcons, "Shows each item's picture in its box and grid cell. Spells and shouts keep their names.")) {
 				Equipment::RequestScan();
 			}
 
-			static const char* const sources[] = { "Icon pack and Grid Inventory", "FLICK 3D render" };
-			if (FUCK::Combo("Picture source", &v.iconSource, sources, 2)) {
+			// the angles, one kind of item at a time
+			static int kind = 0;
+			FUCK::Combo("Angles for", &kind, Settings::POSE_NAMES.data(), static_cast<int>(Settings::POSE_KINDS));
+			FUCK::SetTooltip("Which kind of item the sliders below turn. Weapons, bows and torches start on the diagonal, grip bottom left; "
+							 "the rest start upright, broad side to the camera.");
+			kind       = std::clamp(kind, 0, static_cast<int>(Settings::POSE_KINDS) - 1);
+			auto& pose = Settings::poses[static_cast<std::size_t>(kind)];
+			const auto angle = [&](const char* a_label, float& a_value, const char* a_help) {
+				Slider(a_label, a_value, -180.0f, 180.0f, "%.0f deg", a_help);
+				if (FUCK::IsItemDeactivatedAfterEdit()) {
+					Icons::ClearCache(kind);
+				}
+			};
+			angle("Tilt", pose.tilt, "Tips the pictures towards or away from you. They're photographed again when you let go.");
+			angle("Turn", pose.turn, "Turns the pictures left or right. They're photographed again when you let go.");
+			angle("Roll", pose.roll, "Spins the pictures flat on the screen. They're photographed again when you let go.");
+			if (FUCK::Button("Reset these angles")) {
+				pose = Settings::Pose{};
 				Settings::Save();
-				Icons::ClearCache();
-				Equipment::RequestScan();
-				logger::info("[Icons] source set to {}", sources[std::clamp(v.iconSource, 0, 1)]);
+				Icons::ClearCache(kind);
 			}
-			FUCK::SetTooltip("Icon pack and Grid Inventory: the pictures that come with this mod, plus any your own Grid Inventory icon file "
-							 "has (Precache All in Grid Inventory). FLICK 3D render: each item's model photographed by this mod.");
-
-			if (v.iconSource == 0) {
-				const auto pak = GridIcons::GetInfo();
-				if (!pak.scanned) {
-					FUCK::TextDisabled("%s", "The pictures are looked for when the inventory first opens.");
-				} else {
-					FUCK::Text("Icon pack: %d pictures", static_cast<int>(pak.pack));
-					if (pak.found) {
-						FUCK::Text("Your Grid Inventory icon file: %d pictures", static_cast<int>(pak.slots));
-					} else {
-						FUCK::TextDisabled("%s", "No Grid Inventory icon file (optional: it adds pictures for modded items)");
-					}
-				}
-				if (Check("Render what has no picture", v.renderMissing,
-						"Items with no picture in the icon pack or Grid Inventory's file are photographed by FLICK instead. Off: they show their name.")) {
-					Icons::ClearCache();
-					Equipment::RequestScan();
-				}
-			}
-
-			FUCK::BeginDisabled(v.iconSource == 0 && !v.renderMissing);
-			Slider("Picture turn", v.iconYaw, -180.0f, 180.0f, "%.0f deg",
-				"Turns every picture left or right, on top of the angle the game's own inventory preview uses. Pictures render again at the new angle.");
-			if (FUCK::IsItemDeactivatedAfterEdit()) {
+			FUCK::SameLine();
+			if (FUCK::Button("Make all pictures again")) {
 				Icons::ClearCache();
 			}
-			Slider("Picture tilt", v.iconPitch, -90.0f, 90.0f, "%.0f deg", "Tilts every picture up or down. Pictures render again at the new angle.");
-			if (FUCK::IsItemDeactivatedAfterEdit()) {
-				Icons::ClearCache();
-			}
-			FUCK::EndDisabled();
-			if (FUCK::Button("Make pictures again")) {
-				Icons::ClearCache();
-				Equipment::RequestScan();
-			}
-			FUCK::SetTooltip("Deletes this mod's saved pictures and reads Grid Inventory's icon file again, e.g. after Grid Inventory made new icons.");
+			FUCK::SetTooltip("Deletes the saved pictures, so every item is photographed again.");
 			if (FUCK::Button("Reset layout")) {
 				Settings::ResetLayout();
 				logger::info("[Layout] reset");
@@ -184,30 +164,6 @@ namespace ECM::SettingsUI
 			}
 			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
 			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
-			const auto pak = GridIcons::GetInfo();
-			FUCK::Text("Grid Inventory icon file: %s, %d pictures, %d items, %d skipped (10-bit)",
-				!pak.scanned ? "not read yet" : (pak.found ? "found" : "not found"), static_cast<int>(pak.records), static_cast<int>(pak.slots),
-				static_cast<int>(pak.skipped));
-			FUCK::Text("Icon pack: %d pictures", static_cast<int>(pak.pack));
-
-			FUCK::SeparatorText("Make the icon pack (for the mod's author)");
-			FUCK::TextWrapped("%s", "Turns Grid Inventory's icon file into the icon pack that ships with this mod: base game, DLC and "
-									"Creation Club weapons, armour, torches and spells, 128 px PNGs, written to "
-									"Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack.");
-			const auto exp = GridIcons::GetExportStatus();
-			FUCK::BeginDisabled(exp.running);
-			if (FUCK::Button("Make icon pack")) {
-				GridIcons::StartExport();
-			}
-			FUCK::EndDisabled();
-			if (exp.running) {
-				FUCK::Text("Working: %d of %d written", exp.written + exp.missing, exp.total);
-			} else if (exp.done) {
-				FUCK::TextWrapped("%s", exp.message.c_str());
-				if (exp.sexSpecific > 0) {
-					FUCK::TextWrapped("%d armours were left out because their picture depends on the wearer's sex.", exp.sexSpecific);
-				}
-			}
 			const auto icons = Icons::GetStats();
 			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
 				static_cast<int>(icons.failed));
