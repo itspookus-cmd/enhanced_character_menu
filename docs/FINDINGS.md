@@ -6,6 +6,18 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: Grid Inventory's pak not found on the owner's setup (verified); added a shipped icon pack
+
+- Saw (log): `[GridIcons] Data/SKSE/Plugins/GridInventory_icons.pak: 0 pictures, 0 items (not found)`.
+  Grid Inventory's icons only exist after it has been run with Precache All; nothing ships with it for us.
+- Decided (owner): players shouldn't need Grid Inventory. Added "Make icon pack": base game/DLC/CC weapons,
+  armour, torches and spells (same rule as Grid Inventory's ShippableSource), sex-specific armour left out,
+  shrunk to 128 px PNGs in SKSE/Plugins/EnhancedCharacterMenu/IconPack. Lookup: the player's own pak first,
+  then the pack. A raw pak is ~250 KB per picture, too big to ship as is.
+- Unverified: the export in-game, pack size, picture quality at 128 px.
+
+---
+
 ## 2026-12-12: FLICK-rendered item pictures look wrong (verified); switching to Grid Inventory's icons
 
 - Saw (screenshot): Iron War Axe tiny and end-on; Iron Armor cuirass a thin edge-on sliver; helmet,
