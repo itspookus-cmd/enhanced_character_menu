@@ -41,7 +41,7 @@ namespace ECM::Page
 		// Magelight's last error for us, never null
 		std::string LastError()
 		{
-			const char* text = g_api ? LastError() : nullptr;
+			const char* text = g_api ? g_api->GetLastErrorMessage(g_mod) : nullptr;
 			return text && *text ? text : "no reason given";
 		}
 
