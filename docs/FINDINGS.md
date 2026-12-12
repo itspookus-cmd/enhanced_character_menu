@@ -6,6 +6,27 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: Grid Inventory's angles and ink skin (unverified)
+
+- Owner: the Destiny-style posed renders didn't look good; wants Grid Inventory's equipment tiles (its EQUIP
+  panel, ink skin), split into our two columns.
+- Read Grid Inventory's capture (ItemPreview.cpp, IconCache.cpp): it draws the vanilla Inventory3DManager scene
+  into the backbuffer during its own menu's PostDisplay, twice (over black, then white) for alpha, copies the
+  patch out and restores the backbuffer. Not ported: it needs the Inventory3DManager scene, which FLICK's
+  SetItemDisplayHidden (asked by us and by Show Player In Inventory) keeps empty in the inventory.
+- Its pictures' good angles are data: GridInventory_items.ini (4900 lines, "Plugin|0xLocalID[|F|M] = rx, ry,
+  rz, scale") and _categories.ini, applied as SetEulerAnglesXYZ on the preview model's local rotation. The
+  preview's camera looks from +Y (screen right -X, up +Z), as FLICK's RenderModel does at yaw 0 / pitch 0, so
+  the same Euler angles go on our clone; zoom = FLICK margin 1.03 / scale. Copies ship in Angles/; a player's
+  own GridInventory_*.ini are read after and win.
+- Skin: paper_parchment.png, wash_*.png, slot_*_ink.fic (converted to PNG) in Skin/. Tier shown as a corner
+  triangle (Grid Inventory marks rarity the same way).
+- Removed: the principal-axes posing.
+- Unverified: that the angles match Grid Inventory's pictures under FLICK's camera; FLICK's studio light
+  against the game's inventory light.
+
+---
+
 ## 2026-12-12: Grid Inventory icons dropped; Destiny-style tiles with our own posed renders (unverified)
 
 - Saw (owner): the icon pack didn't render, and the owner didn't like Grid Inventory's icons anyway.

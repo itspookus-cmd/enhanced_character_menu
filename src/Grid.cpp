@@ -6,6 +6,7 @@
 #include "Equipment.h"
 #include "Icons.h"
 #include "ItemInfo.h"
+#include "Skin.h"
 #include "Settings.h"
 
 namespace ECM::Grid
@@ -193,9 +194,14 @@ namespace ECM::Grid
 				}
 				g_scrollRow = std::clamp(g_scrollRow, 0, maxScroll);
 
-				// the panel
-				FUCK::DrawScreenRectFilled(l.min, l.max, Colour(10, 11, 14, 0.86f), 3.0f);
-				FUCK::DrawScreenRect(l.min, l.max, Colour(210, 214, 220, 0.35f), 3.0f, 1.0f);
+				// the panel: a sheet of parchment under a dark brown frame, its text in ink
+				Skin::DrawPaper(l.min, l.max, static_cast<std::uint32_t>(box) * 104729u + 3u);
+				FUCK::DrawScreenRect(l.min, l.max, Colour(52, 38, 24, 0.9f), 0.0f, std::max(1.0f, 1.5f * StageScale()));
+				Skin::PushText();
+				struct PopInk
+				{
+					~PopInk() { Skin::PopText(); }
+				} popInk;
 
 				// the header: the slot's name and how many things can go in it
 				FUCK::SetCursorScreenPos(ImVec2{ l.min.x + l.inner, l.min.y + l.inner });
@@ -238,22 +244,27 @@ namespace ECM::Grid
 							CharacterScreen::ScheduleEquips();
 						}
 
-						// the tile: its tier's colour under a white frame, gold when equipped
-						FUCK::DrawScreenRectFilled(min, max, ItemInfo::TierColour(static_cast<ItemInfo::Tier>(item.tier), hovered ? 1.0f : 0.88f));
-						ImU32 frame = Colour(255, 255, 255, hovered ? 1.0f : 0.7f);
+						// the tile: a lighter patch of paper with a grey wash behind the item, a brown frame (gold when equipped),
+						// and the tier's corner
+						const std::uint32_t seed = static_cast<std::uint32_t>(item.formID) ^ (static_cast<std::uint32_t>(item.listIndex + 1) * 2654435761u);
+						Skin::DrawPaper(min, max, seed);
+						Skin::DrawWash(min, max, seed);
 						if (item.equipped) {
-							frame = Colour(GOLD_R, GOLD_G, GOLD_B, 1.0f);
+							FUCK::DrawScreenRect(min, max, Colour(GOLD_R, GOLD_G, GOLD_B, 1.0f), 0.0f, std::max(1.5f, 2.5f * StageScale()));
+						} else {
+							Skin::DrawFrame(min, max, hovered, StageScale());
 						}
-						FUCK::DrawScreenRect(min, max, frame, 0.0f, item.equipped || hovered ? 2.5f : 1.5f);
 
 						// its picture, or its name until there is one (and always for spells and shouts)
 						if (const ImTextureID icon = Icons::Get(item.icon)) {
-							const float inset = l.cell * 0.03f;
+							const float inset = l.cell * 0.04f;
 							FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
 						} else {
 							const auto lines = FitText(item.name, l.cell - textPad * 2.0f, maxLines);
 							DrawLines(lines, ImVec2{ min.x + textPad, min.y + textPad }, false);
 						}
+
+						Skin::DrawTierCorner(min, max, item.tier);
 
 						const ImVec2 bottom{ min.x + textPad, max.y - textPad - lineHeight };
 						if (const char* kind = KindLabel(item, info.slot)) {

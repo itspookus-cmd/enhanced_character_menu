@@ -1,6 +1,7 @@
 #include "ItemInfo.h"
 
 #include "Icons.h"
+#include "Skin.h"
 
 #include <cctype>
 
@@ -408,8 +409,13 @@ namespace ECM::ItemInfo
 		const float width = 380.0f * scale;
 		const float pad   = 14.0f * scale;
 
-		FUCK::PushStyleColor(ImGuiCol_PopupBg, ImVec4{ 0.10f, 0.10f, 0.13f, 0.97f });
-		FUCK::PushStyleColor(ImGuiCol_Border, ImVec4{ 1.0f, 1.0f, 1.0f, 0.12f });
+		// parchment, ink and a brown frame, as the tiles
+		FUCK::PushStyleColor(ImGuiCol_PopupBg, ImVec4{ 0.90f, 0.85f, 0.74f, 0.98f });
+		FUCK::PushStyleColor(ImGuiCol_Border, ImVec4{ 0.30f, 0.22f, 0.14f, 0.85f });
+		FUCK::PushStyleColor(ImGuiCol_Separator, ImVec4{ 0.36f, 0.29f, 0.20f, 0.45f });
+		FUCK::PushStyleColor(ImGuiCol_Text, Skin::INK);
+		FUCK::PushStyleColor(ImGuiCol_TextDisabled, Skin::INK_FAINT);
+		FUCK::PushStyleColor(ImGuiCol_ChildBg, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f });
 		FUCK::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ pad, pad });
 		FUCK::SetNextWindowSize(ImVec2{ width, 0.0f });
 		// beside the box or grid, kept off the screen's top and bottom edges
@@ -422,15 +428,23 @@ namespace ECM::ItemInfo
 			} else {
 				const ImVec4 tierColour = Vec(TierColour(card->tier));
 
-				// header: the picture on its tier colour, then the name and "Legendary War Axe"
-				const float tile = 72.0f * scale;
-				FUCK::PushStyleColor(ImGuiCol_ChildBg, tierColour);
+				// header: the picture on its own tile, then the name and "Legendary War Axe"
+				const float tile = 84.0f * scale;
 				FUCK::BeginChild("##cardtile", ImVec2{ tile, tile });
-				if (const ImTextureID icon = Icons::Get(card->icon)) {
-					FUCK::DrawImage(icon, ImVec2{ tile, tile });
+				{
+					const ImVec2 min = FUCK::GetCursorScreenPos();
+					const ImVec2 max{ min.x + tile, min.y + tile };
+					const auto   seed = static_cast<std::uint32_t>(card->formID);
+					Skin::DrawPaper(min, max, seed);
+					Skin::DrawWash(min, max, seed);
+					if (const ImTextureID icon = Icons::Get(card->icon)) {
+						const float inset = tile * 0.04f;
+						FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
+					}
+					Skin::DrawFrame(min, max, false, scale);
+					Skin::DrawTierCorner(min, max, std::to_underlying(card->tier));
 				}
 				FUCK::EndChild();
-				FUCK::PopStyleColor();
 				FUCK::SameLine(0.0f, pad);
 
 				FUCK::PushTextWrapPos(width - pad);
@@ -441,8 +455,9 @@ namespace ECM::ItemInfo
 				FUCK::SetCursorScreenPos(ImVec2{ at.x, FUCK::GetCursorScreenPos().y });
 				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), 18.0f * scale);
 				const std::string type = card->type.empty() ? TierName(card->tier) : fmt::format("{} {}", TierName(card->tier), card->type);
-				FUCK::TextColored(card->tier == Tier::kCommon ? ImVec4{ 0.75f, 0.75f, 0.75f, 1.0f } : ImVec4{ std::min(1.0f, tierColour.x + 0.35f),
-					std::min(1.0f, tierColour.y + 0.35f), std::min(1.0f, tierColour.z + 0.35f), 1.0f }, "%s", type.c_str());
+				// the tier's colour, darkened to read on paper; Common in faint ink
+				FUCK::TextColored(card->tier == Tier::kCommon ? Skin::INK_FAINT : ImVec4{ tierColour.x * 0.75f, tierColour.y * 0.75f,
+					tierColour.z * 0.75f, 1.0f }, "%s", type.c_str());
 				FUCK::PopFont();
 				FUCK::PopTextWrapPos();
 
@@ -470,11 +485,11 @@ namespace ECM::ItemInfo
 				}
 				if (!card->description.empty()) {
 					FUCK::Separator();
-					FUCK::TextColoredWrapped(ImVec4{ 0.72f, 0.72f, 0.76f, 1.0f }, "%s", card->description.c_str());
+					FUCK::TextColoredWrapped(Skin::INK_FAINT, "%s", card->description.c_str());
 				}
 				if (!a_hint.empty()) {
 					FUCK::Separator();
-					FUCK::TextColored(ImVec4{ 0.60f, 0.60f, 0.64f, 1.0f }, "%s", a_hint.c_str());
+					FUCK::TextColored(Skin::INK_FAINT, "%s", a_hint.c_str());
 				}
 				FUCK::PopTextWrapPos();
 				FUCK::PopFont();
@@ -482,6 +497,6 @@ namespace ECM::ItemInfo
 			FUCK::EndTooltip();
 		}
 		FUCK::PopStyleVar();
-		FUCK::PopStyleColor(2);
+		FUCK::PopStyleColor(6);
 	}
 }

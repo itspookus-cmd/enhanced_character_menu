@@ -88,6 +88,8 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item build/release/EnhancedCharacterMenu.dll $out
           Copy-Item build/release/EnhancedCharacterMenu.pdb $out
+          # the tiles' skin and the picture angles, from Grid Inventory (see dist/.../GridInventory-NOTICE.txt)
+          Copy-Item -Recurse dist/* package/
 
       - name: Upload
         uses: actions/upload-artifact@v4

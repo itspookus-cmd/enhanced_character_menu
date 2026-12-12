@@ -33,7 +33,8 @@ Unchecked items above were not tested in-game yet.
 - [x] ~~Photograph each item's 3D model with FLICK's model renderer~~: works, but the angles came out wrong
       (kept as a fallback source)
 - [x] ~~Pictures from Grid Inventory's icon file~~: dropped, see FINDINGS
-- [ ] Destiny-style tiles: posed renders (weapons diagonal, armour upright), tier colours, white frame
+- [x] ~~Destiny-style tiles, posed by mesh axes~~: didn't look good
+- [ ] Grid Inventory's ink tiles and its per-item picture angles
 - [ ] Hover card: name, tier and type, stats, enchantment, description
 - [ ] Per-kind picture angles in the settings
 - [ ] Spells pictured from their menu display model

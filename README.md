@@ -29,18 +29,18 @@ See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
 Not compatible with [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733),
 which replaces the inventory menu entirely.
 
-## Item pictures and tiers
+## Item pictures and tiles
 
-Each box and grid cell is a Destiny-style tile: the item's picture on its tier colour, under a white frame.
-Pictures are photographed in your game from each item's own 3D model, so texture and mesh replacers show:
-weapons, bows and torches lie on the diagonal with the grip at the bottom left; armour and jewellery stand
-upright. Each kind can be turned further in the settings (*Item pictures > Angles for*). Spells and shouts
-show their names.
+The boxes and grid are drawn in [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733)'s
+ink skin: parchment, a grey brush wash behind each item, an ink outline in empty slots, and a small corner
+triangle in the item's tier colour. Each item is photographed in your game from its own 3D model (so texture
+and mesh replacers show) at Grid Inventory's tuned angle for it. Each kind of item can be turned further in
+the settings (*Item pictures > Angles for*). Spells and shouts show their names.
 
 Tiers, from the item's material keywords: **Exotic** (gold) Daedric artifacts, shouts and master spells;
 **Legendary** (purple) daedric and dragon gear, powers and expert spells; **Rare** (blue) ebony, glass,
 stalhrim, Nordic and Blades; **Uncommon** (green) orcish, dwarven, elven, scaled and the like;
-**Common** (grey) the rest. An enchanted item goes up one tier.
+**Common** the rest (no corner). An enchanted item goes up one tier.
 
 Hovering a tile shows the item's card: name, tier and type, damage or armour, weight, value, its
 enchantment's effects and its description.
@@ -76,8 +76,9 @@ Set `-DMOD_ROOT=<your MO2 mod folder>` to have each build copied there.
   This mod builds on its camera, and the build setup follows its layout.
 * **Fuzzles**: [FLICK](https://github.com/Fuzzlesz/FUCK_API), the UI framework and camera API.
 * **maartenharms**: [Menu Studio](https://github.com/maartenharms/menu-studio), the studio background.
-* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory), for its
-  measured notes on backbuffer formats and icon capture.
+* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory) (GPL-3.0): the ink skin's
+  images, the per-item picture angles (`GridInventory_items.ini`, `_categories.ini`) and its item categories.
+  See `SKSE/Plugins/EnhancedCharacterMenu/GridInventory-NOTICE.txt`.
 * **alandtse** and the CommonLibSSE-NG contributors: [CommonLibVR (ng)](https://github.com/alandtse/CommonLibVR).
 * The SKSE team.
 

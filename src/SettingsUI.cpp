@@ -5,6 +5,7 @@
 #include "CharacterScreen.h"
 #include "Grid.h"
 #include "Equipment.h"
+#include "IconAngles.h"
 #include "Icons.h"
 #include "Settings.h"
 
@@ -113,8 +114,7 @@ namespace ECM::SettingsUI
 			// the angles, one kind of item at a time
 			static int kind = 0;
 			FUCK::Combo("Angles for", &kind, Settings::POSE_NAMES.data(), static_cast<int>(Settings::POSE_KINDS));
-			FUCK::SetTooltip("Which kind of item the sliders below turn. Weapons, bows and torches start on the diagonal, grip bottom left; "
-							 "the rest start upright, broad side to the camera.");
+			FUCK::SetTooltip("Which kind of item the sliders below turn, on top of Grid Inventory's angle for each item.");
 			kind       = std::clamp(kind, 0, static_cast<int>(Settings::POSE_KINDS) - 1);
 			auto& pose = Settings::poses[static_cast<std::size_t>(kind)];
 			const auto angle = [&](const char* a_label, float& a_value, const char* a_help) {
@@ -164,6 +164,8 @@ namespace ECM::SettingsUI
 			}
 			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
 			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
+			FUCK::Text("Picture angles: %d items, %d categories%s", static_cast<int>(IconAngles::ItemCount()),
+				static_cast<int>(IconAngles::CategoryCount()), IconAngles::CategoryCount() ? "" : " (Angles folder missing?)");
 			const auto icons = Icons::GetStats();
 			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
 				static_cast<int>(icons.failed));

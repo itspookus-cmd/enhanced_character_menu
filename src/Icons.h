@@ -2,17 +2,12 @@
 
 #include "Settings.h"
 
-// Item pictures, photographed by FLICK's model renderer in the style of Destiny's item tiles:
+// Item pictures, photographed by FLICK's model renderer at Grid Inventory's tuned angle for each item (see IconAngles.h), with a
+// clear background for the tile's paper and wash to show through (see Skin.h). Each kind of item can be turned further in the
+// settings.
 //
-//  - Weapons, bows and torches lie on the diagonal, grip at the bottom left and tip at the top right.
-//  - Armour and jewellery stand upright, broad side to the camera.
-//
-// The pose comes from the mesh itself: its vertices give its long, middle and thin axes (principal axes), and the mesh's
-// origin, where a weapon is held, tells the grip end from the tip. Each kind of item can be turned further in the settings.
-// The background is left clear; the tile behind it is coloured by the item's tier (see ItemInfo.h).
-//
-// The PNGs are kept in Data/SKSE/Plugins/EnhancedCharacterMenu/Icons/, one per mesh, kind and angle.
-// A picture key is "<kind>|<mesh path>"; spells and shouts have no mesh, so no key, and keep their text.
+// The PNGs are kept in Data/SKSE/Plugins/EnhancedCharacterMenu/Icons/, one per mesh, angle and kind.
+// A picture key is "<kind>|<rx>,<ry>,<rz>,<zoom>|<mesh path>"; spells and shouts have no mesh, so no key, and keep their text.
 namespace ECM::Icons
 {
 	// the mesh path an item's picture is made from, as stored on the form (under meshes\). empty for none. main thread

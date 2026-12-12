@@ -13,8 +13,7 @@ namespace ECM::Settings
 	// so it stays round the character on any screen shape
 	inline constexpr float STAGE_HEIGHT = 720.0f;
 
-	// how each kind of item is turned for its picture. weapons, bows and torches lie on the diagonal, grip bottom left;
-	// the rest stand upright, their broad side to the camera. the angles are turned on top of that
+	// the kinds of item whose pictures can be turned in the settings, on top of Grid Inventory's angle for each item
 	enum class PoseKind : std::uint8_t
 	{
 		kWeapon,
