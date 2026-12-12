@@ -3,6 +3,7 @@
 #include "CharacterScreen.h"
 #include "Equipment.h"
 #include "Grid.h"
+#include "GridIcons.h"
 #include "Settings.h"
 
 #include "API/FUCK_ModelRender.h"
@@ -53,8 +54,14 @@ namespace ECM::Icons
 			RE::NiPointer<RE::NiNode> root;
 			int                       frames = SETTLE_FRAMES;
 		};
-		std::deque<std::string> g_queue;
+		std::deque<std::string> g_queue;     // meshes to render
+		std::deque<std::string> g_extracts;  // Grid Inventory pictures to copy out of its pak
 		std::vector<Pending>    g_pending;
+
+		constexpr int              EXTRACTS_PER_FRAME = 6;
+		constexpr std::string_view GI_PREFIX          = "gi:";
+
+		bool IsGridKey(std::string_view a_key) { return a_key.starts_with(GI_PREFIX); }
 
 		std::filesystem::path Folder()
 		{
@@ -92,27 +99,46 @@ namespace ECM::Icons
 			g_entries[a_model].state = a_state;
 		}
 
-		// asks for a mesh's picture: ready at once if it's on disk, otherwise queued for rendering
-		void Want(const std::string& a_model)
+		// asks for a picture: ready at once if it's on disk, otherwise queued to be copied out of the pak or rendered
+		void Want(const std::string& a_key)
 		{
-			if (a_model.empty()) {
+			if (a_key.empty()) {
 				return;
 			}
 			{
 				std::scoped_lock lock{ g_lock };
-				if (g_entries.contains(a_model)) {
+				if (g_entries.contains(a_key)) {
 					return;
 				}
 			}
-			Entry entry;
-			entry.png = PngPath(a_model);
+			const bool grid = IsGridKey(a_key);
+			Entry      entry;
+			entry.png = grid ? (Folder() / "GridInventory" / fmt::format("{}.png", a_key.substr(GI_PREFIX.size()))).string() : PngPath(a_key);
 			std::error_code ec;
 			entry.state = std::filesystem::exists(entry.png, ec) ? State::kReady : State::kQueued;
 			if (entry.state == State::kQueued) {
-				g_queue.push_back(a_model);
+				(grid ? g_extracts : g_queue).push_back(a_key);
 			}
 			std::scoped_lock lock{ g_lock };
-			g_entries.emplace(a_model, std::move(entry));
+			g_entries.emplace(a_key, std::move(entry));
+		}
+
+		void Extract(const std::string& a_key)
+		{
+			std::string png;
+			{
+				std::scoped_lock lock{ g_lock };
+				png = g_entries[a_key].png;
+			}
+			const auto  slot = static_cast<std::uint32_t>(std::strtoul(a_key.c_str() + GI_PREFIX.size(), nullptr, 16));
+			std::string error;
+			if (GridIcons::ExtractPng(slot, png, error)) {
+				logger::info("[Icons] copied Grid Inventory's picture {} -> {}", a_key, png);
+				SetState(a_key, State::kReady);
+			} else {
+				SetError(error);
+				SetState(a_key, State::kFailed);
+			}
 		}
 
 		// the mesh, cloned (the model cache hands back a template every placed copy shares), turned as the game's preview
@@ -211,7 +237,9 @@ namespace ECM::Icons
 			std::error_code ec;
 			std::filesystem::remove_all(Folder(), ec);
 			g_queue.clear();
+			g_extracts.clear();
 			g_pending.clear();
+			GridIcons::Rescan();
 			++g_generation;
 			std::scoped_lock lock{ g_lock };
 			g_entries.clear();
@@ -232,13 +260,19 @@ namespace ECM::Icons
 			// what's on screen: each box's item, and everything in the open grid
 			const auto snapshot = Equipment::Get();
 			for (const auto& state : *snapshot) {
-				Want(state.model);
+				Want(state.icon);
 			}
 			if (const int open = Grid::OpenBox(); open >= 0) {
 				for (const auto& candidate : (*snapshot)[static_cast<std::size_t>(open)].candidates) {
-					Want(candidate.model);
+					Want(candidate.icon);
 				}
 			}
+		}
+
+		for (int i = 0; i < EXTRACTS_PER_FRAME && !g_extracts.empty(); ++i) {
+			const std::string key = std::move(g_extracts.front());
+			g_extracts.pop_front();
+			Extract(key);
 		}
 
 		for (int i = 0; i < LOADS_PER_FRAME && !g_queue.empty() && g_pending.size() < MAX_IN_FLIGHT; ++i) {
@@ -279,6 +313,21 @@ namespace ECM::Icons
 			model = static_cast<RE::TESModelTextureSwap*>(light)->GetModel();
 		}
 		return model && *model ? model : std::string{};
+	}
+
+	std::string KeyFor(RE::TESForm* a_form)
+	{
+		if (!a_form || !Settings::values.showIcons) {
+			return {};
+		}
+		if (Settings::values.iconSource == 0) {
+			GridIcons::EnsureScanned();
+			if (const auto slot = GridIcons::SlotFor(a_form); GridIcons::Has(slot)) {
+				return fmt::format("{}{:08X}", GI_PREFIX, slot);
+			}
+			return Settings::values.renderMissing ? ModelPath(a_form) : std::string{};
+		}
+		return ModelPath(a_form);
 	}
 
 	ImTextureID Get(const std::string& a_model)

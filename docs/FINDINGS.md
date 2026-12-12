@@ -6,6 +6,21 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: FLICK-rendered item pictures look wrong (verified); switching to Grid Inventory's icons
+
+- Saw (screenshot): Iron War Axe tiny and end-on; Iron Armor cuirass a thin edge-on sliver; helmet,
+  gauntlets and boots had no picture. Iron HelmetGND and BootsGND carry no BSInvMarker.
+- So applying the BSInvMarker angles with `NiMatrix3::SetEulerAnglesXYZ` before FLICK's camera does
+  not reproduce the game's preview angle. Not investigated further.
+- Decided (owner): read Grid Inventory's icon file instead. Its icons come from the game's own
+  Inventory3DManager preview. Pak format and key from its IconCache.cpp: records are
+  `magic | key u64 | w | h | fmt | [36B rot for FIC6/7/9] | len | RGBA`; key = ModelSlot32 << 32 | angle/light
+  hash. We index by the top 32 bits only (mesh slot) and take the last record per slot, so its
+  per-item angle settings don't need reproducing. BGRA (DXGI 87/88) is swapped; 10-bit records skipped.
+- Unverified: that our ported ModelSlot32 gives the same slots in-game, and that FLICK loads the PNGs.
+
+---
+
 ## 2026-12-12: Freeze on opening the inventory with item pictures (verified, fixed)
 
 - Saw: the game froze the moment the inventory opened. The log showed five meshes loaded within

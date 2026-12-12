@@ -116,7 +116,7 @@ namespace ECM::Equipment
 				if (targets.empty()) {
 					continue;
 				}
-				const std::string model = Icons::ModelPath(object);
+				const std::string icon = Icons::KeyFor(object);
 
 				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
 					for (const Slot slot : targets) {
@@ -143,7 +143,7 @@ namespace ECM::Equipment
 							c.formID    = object->GetFormID();
 							c.count     = n;
 							c.listIndex = index;
-							c.model     = model;
+							c.icon      = icon;
 							const char* name = xList->GetDisplayName(object);
 							c.name      = name && *name ? name : BaseName(object);
 							add(c, xList->HasType<RE::ExtraWorn>(), xList->HasType<RE::ExtraWornLeft>());
@@ -158,7 +158,7 @@ namespace ECM::Equipment
 					c.formID = object->GetFormID();
 					c.count  = count - listed;
 					c.name   = BaseName(object);
-					c.model  = model;
+					c.icon   = icon;
 					add(c, false, false);
 				}
 			}
@@ -192,6 +192,7 @@ namespace ECM::Equipment
 				c.formID = spell->GetFormID();
 				c.name   = BaseName(spell);
 				c.kind   = Kind::kSpell;
+				c.icon   = Icons::KeyFor(spell);
 
 				switch (spell->GetSpellType()) {
 				case RE::MagicSystem::SpellType::kPower:
@@ -363,7 +364,7 @@ namespace ECM::Equipment
 			if (a_form) {
 				a_state.formID = a_form->GetFormID();
 				a_state.name   = BaseName(a_form);
-				a_state.model  = Icons::ModelPath(a_form);
+				a_state.icon   = Icons::KeyFor(a_form);
 			}
 		};
 

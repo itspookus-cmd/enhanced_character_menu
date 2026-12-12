@@ -41,7 +41,9 @@ namespace ECM::Settings
 		float gridCellScale = 0.9f;   // a grid cell's size against a box's
 
 		// item pictures
-		bool  showIcons = true;
+		bool  showIcons     = true;
+		int   iconSource    = 0;      // 0: Grid Inventory's icon pak, 1: FLICK's model renderer
+		bool  renderMissing = false;  // with Grid Inventory's icons: render what its pak doesn't have with FLICK
 		float iconYaw   = 0.0f;       // degrees, on top of the game's own inventory angle for each mesh
 		float iconPitch = 0.0f;
 

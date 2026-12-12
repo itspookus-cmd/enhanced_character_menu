@@ -4,6 +4,8 @@
 #include "CameraOverride.h"
 #include "CharacterScreen.h"
 #include "Grid.h"
+#include "Equipment.h"
+#include "GridIcons.h"
 #include "Icons.h"
 #include "Settings.h"
 
@@ -105,7 +107,38 @@ namespace ECM::SettingsUI
 			Slider("Grid cell size", v.gridCellScale, 0.4f, 2.0f, "%.2f", "A grid cell's size against a box's.");
 
 			FUCK::SeparatorText("Item pictures");
-			Check("Show item pictures", v.showIcons, "Shows each item's 3D model in its box and grid cell. Spells and shouts keep their names.");
+			if (Check("Show item pictures", v.showIcons, "Shows each item's picture in its box and grid cell. Things with no picture keep their names.")) {
+				Equipment::RequestScan();
+			}
+
+			static const char* const sources[] = { "Grid Inventory's icons", "FLICK 3D render" };
+			if (FUCK::Combo("Picture source", &v.iconSource, sources, 2)) {
+				Settings::Save();
+				Icons::ClearCache();
+				Equipment::RequestScan();
+				logger::info("[Icons] source set to {}", sources[std::clamp(v.iconSource, 0, 1)]);
+			}
+			FUCK::SetTooltip("Grid Inventory's icons: taken from the icon file Grid Inventory makes (Settings > Icons > Precache All in "
+							 "Grid Inventory). FLICK 3D render: each item's model photographed by this mod.");
+
+			if (v.iconSource == 0) {
+				const auto pak = GridIcons::GetInfo();
+				if (!pak.scanned) {
+					FUCK::TextDisabled("%s", "Grid Inventory's icon file is read when the inventory first opens.");
+				} else if (!pak.found) {
+					FUCK::TextWrapped("%s", "Grid Inventory's icon file wasn't found (Data/SKSE/Plugins/GridInventory_icons.pak). "
+											"See the README for how to make it.");
+				} else {
+					FUCK::Text("Grid Inventory's icon file: %d pictures for %d items", static_cast<int>(pak.records), static_cast<int>(pak.slots));
+				}
+				if (Check("Render what Grid Inventory hasn't pictured", v.renderMissing,
+						"Items missing from Grid Inventory's icon file are photographed by FLICK instead. Off: they show their name.")) {
+					Icons::ClearCache();
+					Equipment::RequestScan();
+				}
+			}
+
+			FUCK::BeginDisabled(v.iconSource == 0 && !v.renderMissing);
 			Slider("Picture turn", v.iconYaw, -180.0f, 180.0f, "%.0f deg",
 				"Turns every picture left or right, on top of the angle the game's own inventory preview uses. Pictures render again at the new angle.");
 			if (FUCK::IsItemDeactivatedAfterEdit()) {
@@ -115,10 +148,12 @@ namespace ECM::SettingsUI
 			if (FUCK::IsItemDeactivatedAfterEdit()) {
 				Icons::ClearCache();
 			}
-			if (FUCK::Button("Render pictures again")) {
+			FUCK::EndDisabled();
+			if (FUCK::Button("Make pictures again")) {
 				Icons::ClearCache();
+				Equipment::RequestScan();
 			}
-			FUCK::SetTooltip("Deletes the saved pictures so every item is photographed again.");
+			FUCK::SetTooltip("Deletes this mod's saved pictures and reads Grid Inventory's icon file again, e.g. after Grid Inventory made new icons.");
 			if (FUCK::Button("Reset layout")) {
 				Settings::ResetLayout();
 				logger::info("[Layout] reset");
@@ -147,6 +182,10 @@ namespace ECM::SettingsUI
 			}
 			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
 			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
+			const auto pak = GridIcons::GetInfo();
+			FUCK::Text("Grid Inventory icon file: %s, %d pictures, %d items, %d skipped (10-bit)",
+				!pak.scanned ? "not read yet" : (pak.found ? "found" : "not found"), static_cast<int>(pak.records), static_cast<int>(pak.slots),
+				static_cast<int>(pak.skipped));
 			const auto icons = Icons::GetStats();
 			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
 				static_cast<int>(icons.failed));

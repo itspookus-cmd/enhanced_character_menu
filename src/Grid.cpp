@@ -246,7 +246,7 @@ namespace ECM::Grid
 						FUCK::DrawScreenRect(min, max, frame, 2.0f, item.equipped || hovered ? 2.0f : 1.0f);
 
 						// its picture, or its name until there is one (and always for spells and shouts)
-						if (const ImTextureID icon = Icons::Get(item.model)) {
+						if (const ImTextureID icon = Icons::Get(item.icon)) {
 							const float inset = l.cell * 0.05f;
 							FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
 						} else {

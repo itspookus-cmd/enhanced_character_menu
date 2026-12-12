@@ -176,7 +176,7 @@ namespace ECM::BoxWindows
 				}
 
 				// the item's picture, once it's been rendered
-				const ImTextureID icon = state.available ? Icons::Get(state.model) : ImTextureID{};
+				const ImTextureID icon = state.available ? Icons::Get(state.icon) : ImTextureID{};
 				if (icon) {
 					const float inset = size.x * 0.06f;
 					FUCK::AddImage(icon, ImVec2{ rect.min.x + inset, rect.min.y + inset }, ImVec2{ rect.max.x - inset, rect.max.y - inset });
