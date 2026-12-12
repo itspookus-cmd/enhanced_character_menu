@@ -1,16 +1,18 @@
 #pragma once
 
-// What the tiles and the hover card say about an item, in Destiny's terms: a tier (the tile's colour), a type line
-// ("Legendary War Axe"), stats, enchantment effects and the item's own description.
+// What the tiles and the hover card say about an item: a tier (the tile's colour), a type line ("Legendary War Axe"),
+// stats, enchantment effects and the item's own description.
 //
-// Skyrim has no rarity, so the tier is made up from the item:
-//   Exotic     Daedric artifacts; shouts; master spells
-//   Legendary  daedric and dragon materials; powers; expert spells
-//   Rare       ebony, glass, stalhrim, Nordic, Blades; adept spells
-//   Uncommon   orcish, dwarven, elven, scaled, falmer, silver and the like; apprentice spells
-//   Common     everything else; novice spells
-// An enchanted item goes up one tier, to Legendary at most. Materials are read from the item's keywords by name, so
-// mods that reuse the game's material keywords are tiered too.
+// The tiers are the owner's icon pack's (Skyrim Weapon Icons/README.txt). An item whose picture sits in a tier's folder
+// ("2 Legendary") takes that tier, so the box matches the picture's background. Anything else is tiered by its material
+// keywords, by the pack's own rules (weapon_tiers.csv):
+//   Mythic     Daedric artifacts; shouts; master spells
+//   Legendary  daedric, dragonbone, dragonplate, dragonscale; powers; expert spells
+//   Epic       ebony, stalhrim; adept spells
+//   Rare       glass, Nordic, Blades, honed Ancient Nord and Falmer, Dawnguard, crossbows; apprentice spells
+//   Uncommon   orcish, dwarven, elven, scaled, falmer, silver, forsworn, steel plate and the like
+//   Common     everything else (iron, steel, Ancient Nord, imperial, hide, leather...); novice spells
+// Enchantment doesn't change the tier. Keyword names are matched in part, so mods that reuse the game's keywords fit.
 namespace ECM::ItemInfo
 {
 	enum class Tier : std::uint8_t
@@ -18,8 +20,9 @@ namespace ECM::ItemInfo
 		kCommon,
 		kUncommon,
 		kRare,
+		kEpic,
 		kLegendary,
-		kExotic
+		kMythic
 	};
 
 	[[nodiscard]] const char* TierName(Tier a_tier);

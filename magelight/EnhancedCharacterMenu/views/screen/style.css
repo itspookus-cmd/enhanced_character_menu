@@ -4,11 +4,13 @@
 :root {
 	--s: 1px;
 	--box: 64;
-	--tier-0: #c3bcb4;  /* Common */
-	--tier-1: #366f42;  /* Uncommon */
-	--tier-2: #5076a3;  /* Rare */
-	--tier-3: #522f65;  /* Legendary */
-	--tier-4: #ceae33;  /* Exotic */
+	/* the icon pack's tier colours (Skyrim Weapon Icons/README.txt) */
+	--tier-0: #9a9a9a;  /* Common */
+	--tier-1: #4fa35a;  /* Uncommon */
+	--tier-2: #4fa35a;  /* Rare */
+	--tier-3: #4a7fd1;  /* Epic */
+	--tier-4: #8e5bc9;  /* Legendary */
+	--tier-5: #e5c04a;  /* Mythic */
 	--panel: rgba(14, 16, 21, 0.94);
 	--line: rgba(255, 255, 255, 0.16);
 	--text: #f2f2f2;
@@ -47,20 +49,22 @@ html, body {
 }
 .tile.unavailable { opacity: 0.35; }
 
-/* the tier's colour, darker at the bottom as Destiny's tiles are */
-.tile.filled.t0 { background: linear-gradient(160deg, #d4cec6 0%, #a59d93 100%); }
-.tile.filled.t1 { background: linear-gradient(160deg, #42854f 0%, #2a5633 100%); }
-.tile.filled.t2 { background: linear-gradient(160deg, #5f8ab9 0%, #3c5d84 100%); }
-.tile.filled.t3 { background: linear-gradient(160deg, #6a3e82 0%, #3f2350 100%); }
-.tile.filled.t4 { background: linear-gradient(160deg, #e0c24a 0%, #a88a1e 100%); }
+/* the tier's colour, for an item with no picture. pictures bring their own */
+.tile.filled.t0 { background: var(--tier-0); }
+.tile.filled.t1 { background: var(--tier-1); }
+.tile.filled.t2 { background: var(--tier-2); }
+.tile.filled.t3 { background: var(--tier-3); }
+.tile.filled.t4 { background: var(--tier-4); }
+.tile.filled.t5 { background: var(--tier-5); }
 
+/* the picture fills the tile: the icon pack's pictures have the tier's colour round the item */
 .tile img.icon {
 	position: absolute;
-	left: 3%;
-	top: 3%;
-	width: 94%;
-	height: 94%;
-	object-fit: contain;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 	pointer-events: none;
 }
 
@@ -81,7 +85,7 @@ html, body {
 	word-break: normal;
 	overflow-wrap: normal;
 }
-.tile.filled.t0 .name { color: #1d1d1d; text-shadow: none; }
+.tile.filled.t5 .name { color: #1d1d1d; text-shadow: none; }
 
 /* an empty box: its slot, faint */
 .tile .slot {
@@ -197,15 +201,16 @@ html, body {
 	padding: calc(10 * var(--s)) calc(12 * var(--s));
 	min-height: calc(70 * var(--s));
 }
-#card.t0 .head { background: linear-gradient(90deg, #c9c2b9, #9d958b); color: #1b1b1b; }
-#card.t1 .head { background: linear-gradient(90deg, #3c7a48, #25492c); }
-#card.t2 .head { background: linear-gradient(90deg, #5680b0, #355276); }
-#card.t3 .head { background: linear-gradient(90deg, #5e3775, #351d44); }
-#card.t4 .head { background: linear-gradient(90deg, #cfb03c, #8d7218); color: #1b1b1b; }
+#card.t0 .head { background: linear-gradient(90deg, #9a9a9a, #6e6e6e); }
+#card.t1 .head { background: linear-gradient(90deg, #4fa35a, #357440); }
+#card.t2 .head { background: linear-gradient(90deg, #4fa35a, #357440); }
+#card.t3 .head { background: linear-gradient(90deg, #4a7fd1, #31599a); }
+#card.t4 .head { background: linear-gradient(90deg, #8e5bc9, #613b8f); }
+#card.t5 .head { background: linear-gradient(90deg, #e5c04a, #ab8a24); color: #1b1b1b; }
 #card .head img {
-	width: calc(52 * var(--s));
-	height: calc(52 * var(--s));
-	object-fit: contain;
+	width: calc(56 * var(--s));
+	height: calc(56 * var(--s));
+	object-fit: cover;
 	border: 1px solid rgba(255, 255, 255, 0.45);
 	background: rgba(0, 0, 0, 0.18);
 	flex: none;

@@ -6,6 +6,20 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: The owner's icon pack (Skyrim Weapon Icons); tiers follow it (unverified)
+
+- The pack: 250 weapons, 300x300 RGB PNGs with the tier colour as background, in folders "1 Mythic" ...
+  "6 Common", named after the weapon (Daedric_Sword.png), with weapon_tiers.csv. Every file name matches its
+  weapon's name letter for letter (letters and digits only, lower case), no duplicates. Pictures are from the
+  Elder Scrolls Wiki (its README).
+- Decided: look pictures up by the item's name as well as by form ID, in any folder; a folder named for a tier
+  gives the item that tier (box, picture and card agree). Tiers are now the pack's six (Common, Uncommon, Rare,
+  Epic, Legendary, Mythic) and colours; the keyword rules follow the pack's material rules; enchantment no
+  longer raises the tier. Pictures fill the whole tile (their background is the tier colour).
+- Checked in headless Chrome with the pack's pictures. Unverified in game.
+
+---
+
 ## 2026-12-12: The character screen moves to an HTML page in Magelight UI (unverified)
 
 - Owner: the FLICK-drawn tiles and pictures didn't work well; wants the UI in HTML with Magelight UI, a

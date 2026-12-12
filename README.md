@@ -38,20 +38,21 @@ inventory: `Data/Magelight/EnhancedCharacterMenu/views/screen/` (`index.html`, `
 The plugin sends it what's equipped and carries out what it asks. Open `index.html` in a browser to see
 it with made-up gear (`demo.js`, not shipped).
 
-Tiles are Destiny's: the item's picture on its tier's colour. Tiers, from the item's material keywords:
-**Exotic** (gold) Daedric artifacts, shouts and master spells; **Legendary** (purple) daedric and dragon
-gear, powers and expert spells; **Rare** (blue) ebony, glass, stalhrim, Nordic and Blades; **Uncommon**
-(green) orcish, dwarven, elven, scaled and the like; **Common** (grey) the rest. An enchanted item goes
-up one tier. Hovering a tile shows its card: name, tier and type, damage or armour, weight, value, its
-enchantment's effects and its description.
+Tiles are Destiny's: the item's picture on its tier's colour. Six tiers, as in the icon pack:
+**Mythic** (yellow), **Legendary** (purple), **Epic** (blue), **Rare** and **Uncommon** (green),
+**Common** (grey). An item takes the tier of the folder its picture is in; anything else is tiered by
+material: Daedric artifacts, shouts and master spells Mythic; daedric and dragon Legendary; ebony and
+stalhrim Epic; glass, Nordic, Blades, honed, Dawnguard and crossbows Rare; orcish, dwarven, elven,
+falmer, silver and the like Uncommon; the rest Common. Hovering a tile shows its card: name, tier and
+type, damage or armour, weight, value, its enchantment's effects and its description.
 
 ## Item pictures: the icon pack
 
-Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`:
-`icons/<plugin>/<form ID>.png` for one item (`icons/Skyrim.esm/012EB7.png` is the Iron Sword), or
-`icons/types/<type>.png` for every item of a type (`weap_sword`, `armor_head`, ...). Items without one
-show their name. See `icons/README.txt`; in game, *Item pictures > Write the icon list* writes
-`icon-list.csv` with every item's file name.
+Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. An item gets the picture named
+after it (`Daedric_Sword.png`, in any folder), or `icons/<plugin>/<form ID>.png`, or
+`icons/types/<type>.png`. Items without one show their name. The mod ships the owner's
+*Skyrim Weapon Icons* (250 weapons). See `icons/README.txt`; in game, *Item pictures > Write the icon
+list* writes `icon-list.csv`: every item, its tier and the picture it gets.
 
 ## Using it
 

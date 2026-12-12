@@ -41,7 +41,7 @@ Unchecked items above were not tested in-game yet.
 - [ ] Destiny card on hover: name, tier and type, stats with bars, enchantment effects, description
 - [ ] Mouse wheel zooms the camera outside the grid; G still switches to the item list and back
 - [ ] Icon pack: icons/<plugin>/<form ID>.png, icons/types/<type>.png; "Write the icon list" in the settings
-- [ ] The owner's own icon pack
+- [ ] The owner's icon pack (Skyrim Weapon Icons): found by item name, tier from its folder, its six tier colours
 
 ## Later
 

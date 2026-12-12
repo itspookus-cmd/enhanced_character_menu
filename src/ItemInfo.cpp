@@ -1,5 +1,7 @@
 #include "ItemInfo.h"
 
+#include "IconPack.h"
+
 
 #include <cctype>
 
@@ -66,6 +68,7 @@ namespace ECM::ItemInfo
 			default:
 				break;
 			}
+			// by the hardest effect's skill level: novice, apprentice, adept, expert, master
 			std::int32_t level = 0;
 			for (const auto* effect : a_spell->effects) {
 				if (effect && effect->baseEffect) {
@@ -73,16 +76,16 @@ namespace ECM::ItemInfo
 				}
 			}
 			if (level >= 100) {
-				return Tier::kExotic;
+				return Tier::kMythic;
 			}
 			if (level >= 75) {
 				return Tier::kLegendary;
 			}
 			if (level >= 50) {
-				return Tier::kRare;
+				return Tier::kEpic;
 			}
 			if (level >= 25) {
-				return Tier::kUncommon;
+				return Tier::kRare;
 			}
 			return Tier::kCommon;
 		}
@@ -236,8 +239,9 @@ namespace ECM::ItemInfo
 	const char* TierName(Tier a_tier)
 	{
 		switch (a_tier) {
-		case Tier::kExotic:    return "Exotic";
+		case Tier::kMythic:    return "Mythic";
 		case Tier::kLegendary: return "Legendary";
+		case Tier::kEpic:      return "Epic";
 		case Tier::kRare:      return "Rare";
 		case Tier::kUncommon:  return "Uncommon";
 		default:               return "Common";
@@ -246,32 +250,40 @@ namespace ECM::ItemInfo
 
 	Tier TierOf(RE::TESForm* a_form, RE::ExtraDataList* a_list)
 	{
+		(void)a_list;  // enchantment doesn't change the tier, as in the icon pack
 		if (!a_form) {
 			return Tier::kCommon;
 		}
+		// the icon pack's folder for the item's picture, so the box matches the picture
+		if (const auto found = IconPack::Find(a_form); found.tier >= 0 && found.tier <= std::to_underlying(Tier::kMythic)) {
+			return static_cast<Tier>(found.tier);
+		}
 		if (a_form->Is(RE::FormType::Shout)) {
-			return Tier::kExotic;
+			return Tier::kMythic;
 		}
 		if (auto* spell = a_form->As<RE::SpellItem>()) {
 			return SpellTier(spell);
 		}
+		// the icon pack's rules, by material keyword. honed falmer before falmer
 		if (HasKeywordLike(a_form, { "DaedricArtifact" })) {
-			return Tier::kExotic;
+			return Tier::kMythic;
 		}
-
-		Tier tier = Tier::kCommon;
 		if (HasKeywordLike(a_form, { "MaterialDaedric", "MaterialDragon" })) {
-			tier = Tier::kLegendary;
-		} else if (HasKeywordLike(a_form, { "MaterialEbony", "MaterialGlass", "MaterialStalhrim", "MaterialNordic", "MaterialBlades" })) {
-			tier = Tier::kRare;
-		} else if (HasKeywordLike(a_form, { "MaterialOrcish", "MaterialDwarven", "MaterialElven", "MaterialScaled", "MaterialFalmer",
-					   "MaterialSteelPlate", "MaterialBonemold", "MaterialChitin", "MaterialDawnguard", "MaterialSilver", "MaterialDraugr" })) {
-			tier = Tier::kUncommon;
+			return Tier::kLegendary;
 		}
-		if (EnchantmentOf(a_form, a_list) && tier < Tier::kLegendary) {
-			tier = static_cast<Tier>(std::to_underlying(tier) + 1);
+		if (HasKeywordLike(a_form, { "MaterialEbony", "MaterialStalhrim" })) {
+			return Tier::kEpic;
 		}
-		return tier;
+		auto* weapon = a_form->As<RE::TESObjectWEAP>();
+		if (HasKeywordLike(a_form, { "MaterialGlass", "MaterialNordic", "MaterialBlades", "Honed", "MaterialDawnguard" }) ||
+			(weapon && weapon->GetWeaponType() == RE::WEAPON_TYPE::kCrossbow)) {
+			return Tier::kRare;
+		}
+		if (HasKeywordLike(a_form, { "MaterialOrcish", "MaterialDwarven", "MaterialElven", "MaterialScaled", "MaterialFalmer", "MaterialSilver",
+				"MaterialForsworn", "MaterialSteelPlate", "MaterialBonemold", "MaterialChitin" })) {
+			return Tier::kUncommon;
+		}
+		return Tier::kCommon;
 	}
 
 	std::string TypeName(RE::TESForm* a_form)
