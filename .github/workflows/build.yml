@@ -89,7 +89,7 @@ jobs:
           Copy-Item build/release/EnhancedCharacterMenu.dll $out
           Copy-Item build/release/EnhancedCharacterMenu.pdb $out
           # the tiles' skin and the picture angles, from Grid Inventory (see dist/.../GridInventory-NOTICE.txt)
-          Copy-Item -Recurse dist/* package/
+          Copy-Item -Recurse -Force dist/SKSE/Plugins/EnhancedCharacterMenu $out
 
       - name: Upload
         uses: actions/upload-artifact@v4
