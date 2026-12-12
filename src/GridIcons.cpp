@@ -384,9 +384,9 @@ namespace ECM::GridIcons
 					++failed;
 					logger::warn("[GridIcons] export: {}", error);
 				} else {
-					const auto small = Shrink(pixels, w, h, PACK_PIXELS, ow, oh);
+					const auto shrunk = Shrink(pixels, w, h, PACK_PIXELS, ow, oh);
 					const auto path  = PackPng(slot);
-					if (WritePng(path, ow, oh, small, error)) {
+					if (WritePng(path, ow, oh, shrunk, error)) {
 						++written;
 						bytes += std::filesystem::file_size(path, ec);
 					} else {
