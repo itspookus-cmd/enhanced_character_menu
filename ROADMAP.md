@@ -28,19 +28,20 @@ Unchecked items above were not tested in-game yet.
 - [x] Count squares beside each box: one lit square per other item for that slot (up to 9)
 - [x] Settings: grid columns, rows, cell size, count squares on/off
 
-## Iteration 3: item images (in progress)
+## Iteration 3: item images (replaced by iteration 4)
 
-- [x] ~~Photograph each item's 3D model with FLICK's model renderer~~: works, but the angles came out wrong
-      (kept as a fallback source)
-- [x] ~~Pictures from Grid Inventory's icon file~~: dropped, see FINDINGS
-- [x] ~~Destiny-style tiles, posed by mesh axes~~: didn't look good
-- [ ] Grid Inventory's ink tiles and its per-item picture angles
-- [ ] Hover card: name, tier and type, stats, enchantment, description
-- [ ] Per-kind picture angles in the settings
-- [ ] Spells pictured from their menu display model
-- [ ] Settings: picture source, render what Grid Inventory hasn't pictured, make pictures again
-- [ ] Icons for things with no model: spells, powers, shouts
-- [ ] Gamepad navigation
+- [x] ~~FLICK renders, Grid Inventory's icons, posed renders, Grid Inventory's ink tiles~~: none looked
+      right in game, see FINDINGS
+
+## Iteration 4: the character screen as an HTML page in Magelight UI (in progress)
+
+- [ ] The page opens over the inventory with the character screen and gets the mouse; Esc and Tab close
+- [ ] Destiny-dark tiles in the tier's colour, both columns, slot names and "+N" counts
+- [ ] Hover grid on the outer side; click to equip, right-click to take off; the wheel scrolls it
+- [ ] Destiny card on hover: name, tier and type, stats with bars, enchantment effects, description
+- [ ] Mouse wheel zooms the camera outside the grid; G still switches to the item list and back
+- [ ] Icon pack: icons/<plugin>/<form ID>.png, icons/types/<type>.png; "Write the icon list" in the settings
+- [ ] The owner's own icon pack
 
 ## Later
 

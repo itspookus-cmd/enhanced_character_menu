@@ -1,7 +1,5 @@
 #include "ItemInfo.h"
 
-#include "Icons.h"
-#include "Skin.h"
 
 #include <cctype>
 
@@ -179,13 +177,12 @@ namespace ECM::ItemInfo
 			return nullptr;
 		}
 
-		Card Build(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name, const std::string& a_icon)
+		Card Build(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name)
 		{
 			Card card;
 			card.formID    = a_formID;
 			card.listIndex = a_listIndex;
 			card.name      = a_name;
-			card.icon      = a_icon;
 
 			auto* form = RE::TESForm::LookupByID(a_formID);
 			if (!form) {
@@ -234,24 +231,6 @@ namespace ECM::ItemInfo
 			return card;
 		}
 
-		struct Wanted
-		{
-			RE::FormID   formID    = 0;
-			std::int32_t listIndex = -1;
-			std::string  name;
-			std::string  icon;
-		};
-
-		std::mutex                  g_lock;
-		Wanted                      g_wanted;
-		bool                        g_changed = false;
-		std::shared_ptr<const Card> g_card;
-
-		ImVec4 Vec(ImU32 a_colour)
-		{
-			return ImVec4{ ((a_colour >> IM_COL32_R_SHIFT) & 0xFF) / 255.0f, ((a_colour >> IM_COL32_G_SHIFT) & 0xFF) / 255.0f,
-				((a_colour >> IM_COL32_B_SHIFT) & 0xFF) / 255.0f, ((a_colour >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f };
-		}
 	}
 
 	const char* TierName(Tier a_tier)
@@ -262,18 +241,6 @@ namespace ECM::ItemInfo
 		case Tier::kRare:      return "Rare";
 		case Tier::kUncommon:  return "Uncommon";
 		default:               return "Common";
-		}
-	}
-
-	ImU32 TierColour(Tier a_tier, float a_alpha)
-	{
-		const int a = static_cast<int>(std::clamp(a_alpha, 0.0f, 1.0f) * 255.0f);
-		switch (a_tier) {
-		case Tier::kExotic:    return IM_COL32(0xCE, 0xAE, 0x33, a);
-		case Tier::kLegendary: return IM_COL32(0x52, 0x2F, 0x65, a);
-		case Tier::kRare:      return IM_COL32(0x50, 0x76, 0xA3, a);
-		case Tier::kUncommon:  return IM_COL32(0x36, 0x6F, 0x42, a);
-		default:               return IM_COL32(0xC3, 0xBC, 0xB4, a);
 		}
 	}
 
@@ -371,132 +338,99 @@ namespace ECM::ItemInfo
 		return {};
 	}
 
-	void RequestCard(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name, const std::string& a_icon)
+	const char* Category(RE::TESForm* a_form)
 	{
-		std::scoped_lock lock{ g_lock };
-		if (g_wanted.formID == a_formID && g_wanted.listIndex == a_listIndex && g_wanted.name == a_name) {
-			return;
+		if (!a_form) {
+			return "misc";
 		}
-		g_wanted  = Wanted{ a_formID, a_listIndex, a_name, a_icon };
-		g_changed = true;
+		// Grid Inventory's CategoryOf (main.cpp), for the kinds the boxes show
+		if (auto* weapon = a_form->As<RE::TESObjectWEAP>()) {
+			using W = RE::WEAPON_TYPE;
+			switch (weapon->GetWeaponType()) {
+			case W::kOneHandDagger: return "weap_dagger";
+			case W::kOneHandSword:  return "weap_sword";
+			case W::kOneHandAxe:    return "weap_waraxe";
+			case W::kOneHandMace:   return "weap_mace";
+			case W::kTwoHandSword:  return "weap_greatsword";
+			case W::kStaff:         return "weap_staff";
+			case W::kTwoHandAxe:    return weapon->HasKeywordString("WeapTypeWarhammer") ? "weap_warhammer" : "weap_battleaxe";
+			case W::kBow:           return "weap_bow";
+			case W::kCrossbow:      return "weap_crossbow";
+			default:                return "weap_other";
+			}
+		}
+		if (auto* armor = a_form->As<RE::TESObjectARMO>()) {
+			using S = RE::BIPED_MODEL::BipedObjectSlot;
+			if (armor->HasPartOf(S::kAmulet)) {
+				return "armor_amulet";
+			}
+			if (armor->HasPartOf(S::kRing)) {
+				return "armor_ring";
+			}
+			// a circlet is slot 42 without a head or hair slot: helmets add 42 only to hide circlets
+			if (armor->HasPartOf(S::kCirclet) && !armor->HasPartOf(S::kHead) && !armor->HasPartOf(S::kHair)) {
+				return "armor_circlet";
+			}
+			using A = RE::BGSBipedObjectForm::ArmorType;
+			const bool cloth = armor->GetArmorType() == A::kClothing;
+			if (armor->HasPartOf(S::kBody)) {
+				return armor->GetArmorType() == A::kHeavyArmor ? "armor_body_heavy" : (cloth ? "armor_cloth" : "armor_body_light");
+			}
+			if (armor->HasPartOf(S::kShield)) {
+				return "armor_shield";
+			}
+			if (armor->HasPartOf(S::kHands)) {
+				return cloth ? "armor_gloves" : "armor_hands";
+			}
+			if (armor->HasPartOf(S::kFeet)) {
+				return cloth ? "armor_shoes" : "armor_feet";
+			}
+			if (armor->HasPartOf(S::kHead) || armor->HasPartOf(S::kHair) || armor->HasPartOf(S::kCirclet)) {
+				return cloth ? "armor_hood" : "armor_head";
+			}
+			return "armor_accessory";
+		}
+		if (a_form->Is(RE::FormType::Light)) {
+			return "misc_tool";
+		}
+		return "misc";
 	}
 
-	void Tick()
+	std::string Quote(std::string_view a_text)
 	{
-		Wanted wanted;
-		{
-			std::scoped_lock lock{ g_lock };
-			if (!g_changed) {
-				return;
+		std::string out = "\"";
+		for (const char c : a_text) {
+			switch (c) {
+			case '"':  out += "\\\""; break;
+			case '\\': out += "\\\\"; break;
+			case '\n': out += "\\n"; break;
+			case '\r': break;
+			case '\t': out += "\\t"; break;
+			default:
+				if (static_cast<unsigned char>(c) < 0x20) {
+					out += fmt::format("\\u{:04x}", static_cast<int>(c));
+				} else {
+					out += c;
+				}
 			}
-			g_changed = false;
-			wanted    = g_wanted;
 		}
-		auto card = std::make_shared<const Card>(Build(wanted.formID, wanted.listIndex, wanted.name, wanted.icon));
-		std::scoped_lock lock{ g_lock };
-		g_card = std::move(card);
+		out += '"';
+		return out;
 	}
 
-	void DrawCard(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name, const std::string& a_hint, ImVec2 a_anchor,
-		float a_pivotX)
+	std::string CardJson(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name)
 	{
-		std::shared_ptr<const Card> card;
-		{
-			std::scoped_lock lock{ g_lock };
-			card = g_card;
+		const Card  card = Build(a_formID, a_listIndex, a_name);
+		std::string stats;
+		for (const auto& [label, value] : card.stats) {
+			stats += fmt::format("{}[{},{}]", stats.empty() ? "" : ",", Quote(label), Quote(value));
 		}
-		const float scale = FUCK::GetDisplaySize().y / 1080.0f;
-		const float width = 380.0f * scale;
-		const float pad   = 14.0f * scale;
-
-		// parchment, ink and a brown frame, as the tiles
-		FUCK::PushStyleColor(ImGuiCol_PopupBg, ImVec4{ 0.90f, 0.85f, 0.74f, 0.98f });
-		FUCK::PushStyleColor(ImGuiCol_Border, ImVec4{ 0.30f, 0.22f, 0.14f, 0.85f });
-		FUCK::PushStyleColor(ImGuiCol_Separator, ImVec4{ 0.36f, 0.29f, 0.20f, 0.45f });
-		FUCK::PushStyleColor(ImGuiCol_Text, Skin::INK);
-		FUCK::PushStyleColor(ImGuiCol_TextDisabled, Skin::INK_FAINT);
-		FUCK::PushStyleColor(ImGuiCol_ChildBg, ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f });
-		FUCK::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ pad, pad });
-		FUCK::SetNextWindowSize(ImVec2{ width, 0.0f });
-		// beside the box or grid, kept off the screen's top and bottom edges
-		const ImVec2 display = FUCK::GetDisplaySize();
-		a_anchor.y           = std::clamp(a_anchor.y, display.y * 0.28f, display.y * 0.72f);
-		FUCK::SetNextWindowPos(a_anchor, 0, ImVec2{ a_pivotX, 0.5f });
-		if (FUCK::BeginTooltip()) {
-			if (!card || card->formID != a_formID || card->listIndex != a_listIndex) {
-				FUCK::TextUnformatted(a_name.c_str());  // the card is a frame away
-			} else {
-				const ImVec4 tierColour = Vec(TierColour(card->tier));
-
-				// header: the picture on its own tile, then the name and "Legendary War Axe"
-				const float tile = 84.0f * scale;
-				FUCK::BeginChild("##cardtile", ImVec2{ tile, tile });
-				{
-					const ImVec2 min = FUCK::GetCursorScreenPos();
-					const ImVec2 max{ min.x + tile, min.y + tile };
-					const auto   seed = static_cast<std::uint32_t>(card->formID);
-					Skin::DrawPaper(min, max, seed);
-					Skin::DrawWash(min, max, seed);
-					if (const ImTextureID icon = Icons::Get(card->icon)) {
-						const float inset = tile * 0.04f;
-						FUCK::AddImage(icon, ImVec2{ min.x + inset, min.y + inset }, ImVec2{ max.x - inset, max.y - inset });
-					}
-					Skin::DrawFrame(min, max, false, scale);
-					Skin::DrawTierCorner(min, max, std::to_underlying(card->tier));
-				}
-				FUCK::EndChild();
-				FUCK::SameLine(0.0f, pad);
-
-				FUCK::PushTextWrapPos(width - pad);
-				const ImVec2 at = FUCK::GetCursorScreenPos();
-				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kBold), 26.0f * scale);
-				FUCK::TextWrapped("%s", card->name.c_str());
-				FUCK::PopFont();
-				FUCK::SetCursorScreenPos(ImVec2{ at.x, FUCK::GetCursorScreenPos().y });
-				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), 18.0f * scale);
-				const std::string type = card->type.empty() ? TierName(card->tier) : fmt::format("{} {}", TierName(card->tier), card->type);
-				// the tier's colour, darkened to read on paper; Common in faint ink
-				FUCK::TextColored(card->tier == Tier::kCommon ? Skin::INK_FAINT : ImVec4{ tierColour.x * 0.75f, tierColour.y * 0.75f,
-					tierColour.z * 0.75f, 1.0f }, "%s", type.c_str());
-				FUCK::PopFont();
-				FUCK::PopTextWrapPos();
-
-				// keep the header at least the tile's height
-				const float below = at.y - pad + tile + pad * 0.5f;
-				if (FUCK::GetCursorScreenPos().y < below) {
-					FUCK::SetCursorScreenPos(ImVec2{ FUCK::GetCursorScreenPos().x, below });
-				}
-
-				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), 18.0f * scale);
-				FUCK::PushTextWrapPos(width - pad);
-				if (!card->stats.empty()) {
-					FUCK::Separator();
-					std::string line;
-					for (const auto& [label, value] : card->stats) {
-						line += fmt::format("{}{} {}", line.empty() ? "" : "     ", label, value);
-					}
-					FUCK::TextUnformatted(line.c_str());
-				}
-				if (!card->effects.empty()) {
-					FUCK::Separator();
-					for (const auto& effect : card->effects) {
-						FUCK::TextWrapped("%s", effect.c_str());
-					}
-				}
-				if (!card->description.empty()) {
-					FUCK::Separator();
-					FUCK::TextColoredWrapped(Skin::INK_FAINT, "%s", card->description.c_str());
-				}
-				if (!a_hint.empty()) {
-					FUCK::Separator();
-					FUCK::TextColored(Skin::INK_FAINT, "%s", a_hint.c_str());
-				}
-				FUCK::PopTextWrapPos();
-				FUCK::PopFont();
-			}
-			FUCK::EndTooltip();
+		std::string effects;
+		for (const auto& effect : card.effects) {
+			effects += fmt::format("{}{}", effects.empty() ? "" : ",", Quote(effect));
 		}
-		FUCK::PopStyleVar();
-		FUCK::PopStyleColor(6);
+		return fmt::format(R"({{"formID":{},"listIndex":{},"name":{},"tier":{},"tierName":{},"type":{},"stats":[{}],"effects":[{}],"description":{}}})",
+			card.formID, card.listIndex, Quote(card.name), std::to_underlying(card.tier), Quote(TierName(card.tier)), Quote(card.type), stats,
+			effects, Quote(card.description));
 	}
 }

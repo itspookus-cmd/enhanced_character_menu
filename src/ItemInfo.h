@@ -24,9 +24,6 @@ namespace ECM::ItemInfo
 
 	[[nodiscard]] const char* TierName(Tier a_tier);
 
-	// Destiny's own tier colours
-	[[nodiscard]] ImU32 TierColour(Tier a_tier, float a_alpha = 1.0f);
-
 	// main thread. a_list: the inventory copy's extra data, for its enchantment, or nullptr
 	[[nodiscard]] Tier TierOf(RE::TESForm* a_form, RE::ExtraDataList* a_list = nullptr);
 
@@ -38,7 +35,6 @@ namespace ECM::ItemInfo
 		RE::FormID                                       formID    = 0;
 		std::int32_t                                     listIndex = -1;
 		std::string                                      name;
-		std::string                                      icon;  // picture key, see Icons.h
 		Tier                                             tier = Tier::kCommon;
 		std::string                                      type;
 		std::vector<std::pair<std::string, std::string>> stats;    // label, value
@@ -46,14 +42,13 @@ namespace ECM::ItemInfo
 		std::string                                      description;
 	};
 
-	// asks for the card of one item. render thread, every frame it's hovered
-	void RequestCard(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name, const std::string& a_icon);
+	// the card of one item as JSON for the page: {formID, listIndex, name, tier, tierName, type, stats:[[label, value]], effects:[],
+	// description}. a_listIndex: which of the inventory's copies, for its enchantment; -1 for the base item. main thread
+	[[nodiscard]] std::string CardJson(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name);
 
-	// builds the requested card when the request changes. main thread
-	void Tick();
+	// Grid Inventory's category names for an item ("weap_sword", "armor_head"...), used for the icon pack's fallbacks
+	[[nodiscard]] const char* Category(RE::TESForm* a_form);
 
-	// draws the card as a tooltip when it's for this item, else a plain one with the name. render thread.
-	// a_anchor: the point on screen it hangs from, its middle height; a_pivotX 0 puts the card to the right of it, 1 to the left
-	void DrawCard(RE::FormID a_formID, std::int32_t a_listIndex, const std::string& a_name, const std::string& a_hint, ImVec2 a_anchor,
-		float a_pivotX);
+	// JSON helpers
+	[[nodiscard]] std::string Quote(std::string_view a_text);
 }

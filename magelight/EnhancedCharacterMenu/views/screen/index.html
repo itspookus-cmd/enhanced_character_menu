@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Enhanced Character Menu</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<!-- the two columns of boxes, the hover grid and the item card. app.js fills them from the plugin's state -->
+	<div id="screen">
+		<div id="boxes"></div>
+		<div id="grid" class="hidden">
+			<div class="grid-head"><span class="grid-title"></span><span class="grid-count"></span></div>
+			<div class="grid-cells"></div>
+			<div class="grid-more"></div>
+		</div>
+		<div id="card" class="hidden"></div>
+		<div id="hint">Tab or Esc to close</div>
+	</div>
+	<script src="app.js"></script>
+</body>
+</html>

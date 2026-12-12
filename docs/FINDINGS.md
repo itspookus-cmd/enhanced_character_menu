@@ -6,6 +6,27 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: The character screen moves to an HTML page in Magelight UI (unverified)
+
+- Owner: the FLICK-drawn tiles and pictures didn't work well; wants the UI in HTML with Magelight UI, a
+  Destiny-dark look, and pictures from an icon pack the owner makes.
+- Read Magelight 1.11.0 (docs/CPP.md, api/MagelightUI_API.h): a DLL registers a mod, makes a fullscreen
+  Panel view, InteropCall(view, channel, text) reaches the page's magelight.on(channel), and the page's
+  magelight.send reaches RegisterJSListenerEx callbacks on the page thread (post to the game with
+  PostGameTask, never SKSE AddTask). UI mode gives the page the cursor and keys; its source keeps the
+  Inventory's cursor under its carrier menu, and a 0.31 note says pages open over the Inventory.
+  kUIModeFlagPassPolledKeys (1.8.0) lets other plugins' GetAsyncKeyState see keys, for FLICK and our toggle.
+- Built: Page.cpp (view, UI mode on show, state JSON on change, commands equip/unequip/card/zoom/close/frame),
+  IconPack.cpp (icons/<plugin>/<local form ID>.png, then icons/types/<category>.png; icon-list.csv writer).
+  Escape leaving UI mode closes the inventory; Tab asks the plugin to close it.
+- Risk: the InventoryMenu's AdvanceMovie may stop while another menu holds input (Menu Studio's note about
+  FLICK). The page sends "frame" every animation frame and the plugin runs one shared Update() from either.
+- Removed: everything FLICK drew (boxes, grid, card, Grid Inventory skin and angles, FLICK renders).
+- Checked: the page in headless Chrome with demo data (layout, grid flyout, card, name fitting).
+- Unverified: all of it in game.
+
+---
+
 ## 2026-12-12: Grid Inventory's angles and ink skin (unverified)
 
 - Owner: the Destiny-style posed renders didn't look good; wants Grid Inventory's equipment tiles (its EQUIP

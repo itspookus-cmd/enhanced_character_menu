@@ -13,32 +13,6 @@ namespace ECM::Settings
 	// so it stays round the character on any screen shape
 	inline constexpr float STAGE_HEIGHT = 720.0f;
 
-	// the kinds of item whose pictures can be turned in the settings, on top of Grid Inventory's angle for each item
-	enum class PoseKind : std::uint8_t
-	{
-		kWeapon,
-		kBow,
-		kTorch,
-		kShield,
-		kHead,
-		kBody,
-		kHands,
-		kFeet,
-		kNeck,
-		kRing,
-		kTotal
-	};
-	inline constexpr std::size_t POSE_KINDS = static_cast<std::size_t>(PoseKind::kTotal);
-	inline constexpr std::array<const char*, POSE_KINDS> POSE_NAMES{ "Weapons", "Bows", "Torches", "Shields", "Helmets", "Body",
-		"Hands", "Feet", "Necklaces", "Rings" };
-
-	struct Pose
-	{
-		float tilt = 0.0f;  // degrees round the screen's left-right axis
-		float turn = 0.0f;  // round its up-down axis
-		float roll = 0.0f;  // round the line of sight
-	};
-
 	struct Values
 	{
 		bool enabled          = true;
@@ -66,7 +40,7 @@ namespace ECM::Settings
 		int   gridRows      = 4;      // rows shown before it scrolls
 		float gridCellScale = 0.9f;   // a grid cell's size against a box's
 
-		// item pictures
+		// item pictures, from the icon pack
 		bool showIcons = true;
 
 		int version = 0;
@@ -77,14 +51,8 @@ namespace ECM::Settings
 	// each box's own nudge from its column spot, in stage units
 	inline std::array<ImVec2, BOX_COUNT> boxOffsets{};
 
-	// picture angles, per kind of item
-	inline std::array<Pose, POSE_KINDS> poses{};
-
 	// switches between the character screen and the item list. G by default
 	inline FUCK::ManagedHotkey toggleKey;
-
-	// not saved: the layout edit mode, where boxes can be dragged
-	inline std::atomic_bool editLayout{ false };
 
 	void Load();
 	void Save();

@@ -1,0 +1,289 @@
+/* Enhanced Character Menu: Destiny-style character screen. Sizes are set from the plugin's layout (in a 1280x720 stage's
+   units, scaled to the screen) through the --s custom property: 1 stage unit = var(--s) pixels. */
+
+:root {
+	--s: 1px;
+	--box: 64;
+	--tier-0: #c3bcb4;  /* Common */
+	--tier-1: #366f42;  /* Uncommon */
+	--tier-2: #5076a3;  /* Rare */
+	--tier-3: #522f65;  /* Legendary */
+	--tier-4: #ceae33;  /* Exotic */
+	--panel: rgba(14, 16, 21, 0.94);
+	--line: rgba(255, 255, 255, 0.16);
+	--text: #f2f2f2;
+	--faint: rgba(242, 242, 242, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+	margin: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	background: transparent;
+	font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+	color: var(--text);
+	user-select: none;
+	cursor: default;
+}
+
+#screen { position: fixed; inset: 0; }
+
+/* ---- tiles: a box in a column, or a cell in the grid */
+
+.tile {
+	position: absolute;
+	overflow: hidden;
+	border: calc(1.5 * var(--s)) solid rgba(255, 255, 255, 0.32);
+	background: rgba(10, 12, 16, var(--empty-alpha, 0.55));
+	transition: border-color 80ms, box-shadow 80ms, transform 80ms;
+}
+.tile.filled { border-color: rgba(255, 255, 255, 0.42); }
+.tile:hover, .tile.open {
+	border-color: #ffffff;
+	box-shadow: 0 0 0 calc(1 * var(--s)) rgba(255, 255, 255, 0.55), 0 0 calc(14 * var(--s)) rgba(255, 255, 255, 0.18);
+}
+.tile.unavailable { opacity: 0.35; }
+
+/* the tier's colour, darker at the bottom as Destiny's tiles are */
+.tile.filled.t0 { background: linear-gradient(160deg, #d4cec6 0%, #a59d93 100%); }
+.tile.filled.t1 { background: linear-gradient(160deg, #42854f 0%, #2a5633 100%); }
+.tile.filled.t2 { background: linear-gradient(160deg, #5f8ab9 0%, #3c5d84 100%); }
+.tile.filled.t3 { background: linear-gradient(160deg, #6a3e82 0%, #3f2350 100%); }
+.tile.filled.t4 { background: linear-gradient(160deg, #e0c24a 0%, #a88a1e 100%); }
+
+.tile img.icon {
+	position: absolute;
+	left: 3%;
+	top: 3%;
+	width: 94%;
+	height: 94%;
+	object-fit: contain;
+	pointer-events: none;
+}
+
+/* the item's name, while there's no picture for it */
+.tile .name {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 6%;
+	text-align: center;
+	font-size: calc(var(--box) * 0.15 * var(--s));
+	line-height: 1.12;
+	font-weight: 600;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+	overflow: hidden;
+	word-break: normal;
+	overflow-wrap: normal;
+}
+.tile.filled.t0 .name { color: #1d1d1d; text-shadow: none; }
+
+/* an empty box: its slot, faint */
+.tile .slot {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: calc(var(--box) * 0.13 * var(--s));
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--faint);
+	text-align: center;
+}
+
+/* equipped, in the grid: a white bar along the top, as Destiny marks it */
+.tile.equipped::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: calc(4 * var(--s));
+	background: #ffffff;
+}
+
+.tile .kind {
+	position: absolute;
+	left: 5%;
+	bottom: 3%;
+	font-size: calc(var(--box) * 0.11 * var(--s));
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: rgba(255, 255, 255, 0.7);
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.tile .count {
+	position: absolute;
+	right: 4%;
+	bottom: 2%;
+	font-size: calc(var(--box) * 0.15 * var(--s));
+	font-weight: 600;
+	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* the slot's name above its box, and how many other things fit it */
+.label {
+	position: absolute;
+	font-size: calc(10 * var(--s));
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--faint);
+	white-space: nowrap;
+	pointer-events: none;
+}
+.others {
+	position: absolute;
+	font-size: calc(11 * var(--s));
+	font-weight: 600;
+	color: var(--faint);
+	pointer-events: none;
+}
+
+/* ---- the hover grid */
+
+#grid {
+	position: absolute;
+	padding: calc(10 * var(--s));
+	background: var(--panel);
+	border: 1px solid var(--line);
+	box-shadow: 0 calc(8 * var(--s)) calc(28 * var(--s)) rgba(0, 0, 0, 0.5);
+}
+.grid-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	margin-bottom: calc(8 * var(--s));
+	padding-bottom: calc(6 * var(--s));
+	border-bottom: 1px solid var(--line);
+	font-size: calc(13 * var(--s));
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+.grid-count { color: var(--faint); font-size: calc(11 * var(--s)); }
+.grid-cells { position: relative; overflow: hidden; }
+.grid-cells .tile { position: absolute; }
+.grid-more {
+	margin-top: calc(6 * var(--s));
+	font-size: calc(10 * var(--s));
+	color: var(--faint);
+	text-align: center;
+	letter-spacing: 0.08em;
+}
+.grid-empty {
+	padding: calc(14 * var(--s)) calc(6 * var(--s));
+	color: var(--faint);
+	font-size: calc(12 * var(--s));
+}
+
+/* ---- the item card, Destiny's: a header in the tier's colour, then the details on dark */
+
+#card {
+	position: absolute;
+	width: calc(300 * var(--s));
+	pointer-events: none;
+	box-shadow: 0 calc(10 * var(--s)) calc(32 * var(--s)) rgba(0, 0, 0, 0.6);
+}
+#card .head {
+	position: relative;
+	display: flex;
+	gap: calc(10 * var(--s));
+	align-items: center;
+	padding: calc(10 * var(--s)) calc(12 * var(--s));
+	min-height: calc(70 * var(--s));
+}
+#card.t0 .head { background: linear-gradient(90deg, #c9c2b9, #9d958b); color: #1b1b1b; }
+#card.t1 .head { background: linear-gradient(90deg, #3c7a48, #25492c); }
+#card.t2 .head { background: linear-gradient(90deg, #5680b0, #355276); }
+#card.t3 .head { background: linear-gradient(90deg, #5e3775, #351d44); }
+#card.t4 .head { background: linear-gradient(90deg, #cfb03c, #8d7218); color: #1b1b1b; }
+#card .head img {
+	width: calc(52 * var(--s));
+	height: calc(52 * var(--s));
+	object-fit: contain;
+	border: 1px solid rgba(255, 255, 255, 0.45);
+	background: rgba(0, 0, 0, 0.18);
+	flex: none;
+}
+#card .words { flex: 1; min-width: 0; }
+#card .title {
+	font-size: calc(19 * var(--s));
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+	line-height: 1.1;
+}
+#card .type {
+	margin-top: calc(3 * var(--s));
+	font-size: calc(12 * var(--s));
+	opacity: 0.8;
+	display: flex;
+	justify-content: space-between;
+	gap: calc(12 * var(--s));
+}
+#card .body {
+	background: var(--panel);
+	padding: calc(10 * var(--s)) calc(12 * var(--s)) calc(12 * var(--s));
+	font-size: calc(12.5 * var(--s));
+	line-height: 1.35;
+}
+#card .stat {
+	display: grid;
+	grid-template-columns: 34% 1fr calc(40 * var(--s));
+	align-items: center;
+	gap: calc(8 * var(--s));
+	margin: calc(3 * var(--s)) 0;
+	color: var(--faint);
+	font-size: calc(11.5 * var(--s));
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+#card .stat .bar { height: calc(7 * var(--s)); background: rgba(255, 255, 255, 0.12); }
+#card .stat .bar i { display: block; height: 100%; background: #e8e8e8; }
+#card .stat b { color: var(--text); text-align: right; font-weight: 600; }
+#card .perk {
+	display: flex;
+	gap: calc(8 * var(--s));
+	margin-top: calc(8 * var(--s));
+	padding-top: calc(8 * var(--s));
+	border-top: 1px solid var(--line);
+}
+#card .perk .glyph {
+	flex: none;
+	width: calc(20 * var(--s));
+	height: calc(20 * var(--s));
+	margin-top: calc(1 * var(--s));
+	border: 1px solid rgba(255, 255, 255, 0.6);
+	transform: rotate(45deg) scale(0.72);
+	background: rgba(255, 255, 255, 0.12);
+}
+#card .desc {
+	margin-top: calc(9 * var(--s));
+	padding-top: calc(8 * var(--s));
+	border-top: 1px solid var(--line);
+	color: var(--faint);
+	font-style: italic;
+}
+#card .hintline {
+	margin-top: calc(9 * var(--s));
+	color: var(--faint);
+	font-size: calc(11 * var(--s));
+	letter-spacing: 0.04em;
+}
+
+#hint {
+	position: absolute;
+	right: calc(18 * var(--s));
+	bottom: calc(14 * var(--s));
+	font-size: calc(11 * var(--s));
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--faint);
+}
+
+.hidden { display: none !important; }

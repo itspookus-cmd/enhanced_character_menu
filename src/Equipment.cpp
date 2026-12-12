@@ -1,6 +1,6 @@
 #include "Equipment.h"
 
-#include "Icons.h"
+#include "IconPack.h"
 #include "ItemInfo.h"
 
 // windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
@@ -117,7 +117,7 @@ namespace ECM::Equipment
 				if (targets.empty()) {
 					continue;
 				}
-				const std::string icon = Icons::KeyFor(object);
+				const std::string icon = IconPack::PathFor(object);
 
 				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
 					for (const Slot slot : targets) {
@@ -195,7 +195,7 @@ namespace ECM::Equipment
 				c.formID = spell->GetFormID();
 				c.name   = BaseName(spell);
 				c.kind   = Kind::kSpell;
-				c.icon   = Icons::KeyFor(spell);
+				c.icon   = IconPack::PathFor(spell);
 				c.tier   = std::to_underlying(ItemInfo::TierOf(spell));
 
 				switch (spell->GetSpellType()) {
@@ -228,6 +228,7 @@ namespace ECM::Equipment
 						c.formID   = shout->GetFormID();
 						c.name     = BaseName(shout);
 						c.kind     = Kind::kShout;
+					c.icon     = IconPack::PathFor(shout);
 					c.tier     = std::to_underlying(ItemInfo::TierOf(shout));
 						c.equipped = power == shout;
 						a_out[Index(Slot::kPower)].push_back(std::move(c));
@@ -369,7 +370,7 @@ namespace ECM::Equipment
 			if (a_form) {
 				a_state.formID = a_form->GetFormID();
 				a_state.name   = BaseName(a_form);
-				a_state.icon   = Icons::KeyFor(a_form);
+				a_state.icon   = IconPack::PathFor(a_form);
 			}
 		};
 

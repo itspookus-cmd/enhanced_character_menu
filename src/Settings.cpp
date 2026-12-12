@@ -7,7 +7,6 @@ namespace ECM::Settings
 		constexpr int  VERSION = 1;
 		constexpr auto SECTION = "General";
 		constexpr auto LAYOUT  = "Layout";
-		constexpr auto POSES   = "Pictures";
 
 		// DirectInput scan code for G
 		constexpr std::uint32_t KEY_G = 0x22;
@@ -48,12 +47,7 @@ namespace ECM::Settings
 		{
 			return fmt::format("fBox{}{}", a_index, a_axis);
 		}
-
-		std::string PoseKey(std::size_t a_kind, const char* a_axis)
-		{
-			std::string name = POSE_NAMES[a_kind];
-			std::erase(name, ' ');
-			return fmt::format("f{}{}", name, a_axis);
+}", name, a_axis);
 		}
 
 		void Clamp()
@@ -67,11 +61,6 @@ namespace ECM::Settings
 			values.gridColumns   = std::clamp(values.gridColumns, 1, 10);
 			values.gridRows      = std::clamp(values.gridRows, 1, 10);
 			values.gridCellScale = std::clamp(values.gridCellScale, 0.4f, 2.0f);
-			for (auto& pose : poses) {
-				pose.tilt = std::clamp(pose.tilt, -180.0f, 180.0f);
-				pose.turn = std::clamp(pose.turn, -180.0f, 180.0f);
-				pose.roll = std::clamp(pose.roll, -180.0f, 180.0f);
-			}
 		}
 	}
 
@@ -90,11 +79,6 @@ namespace ECM::Settings
 			for (std::size_t i = 0; i < BOX_COUNT; ++i) {
 				boxOffsets[i].x = FUCK::INI::LoadFloat(a_ini, LAYOUT, OffsetKey(i, 'X').c_str(), 0.0f);
 				boxOffsets[i].y = FUCK::INI::LoadFloat(a_ini, LAYOUT, OffsetKey(i, 'Y').c_str(), 0.0f);
-			}
-			for (std::size_t i = 0; i < POSE_KINDS; ++i) {
-				poses[i].tilt = FUCK::INI::LoadFloat(a_ini, POSES, PoseKey(i, "Tilt").c_str(), 0.0f);
-				poses[i].turn = FUCK::INI::LoadFloat(a_ini, POSES, PoseKey(i, "Turn").c_str(), 0.0f);
-				poses[i].roll = FUCK::INI::LoadFloat(a_ini, POSES, PoseKey(i, "Roll").c_str(), 0.0f);
 			}
 		});
 
@@ -119,11 +103,6 @@ namespace ECM::Settings
 			for (std::size_t i = 0; i < BOX_COUNT; ++i) {
 				FUCK::INI::SaveDouble(a_ini, LAYOUT, OffsetKey(i, 'X').c_str(), boxOffsets[i].x, 0.0, "%g");
 				FUCK::INI::SaveDouble(a_ini, LAYOUT, OffsetKey(i, 'Y').c_str(), boxOffsets[i].y, 0.0, "%g");
-			}
-			for (std::size_t i = 0; i < POSE_KINDS; ++i) {
-				FUCK::INI::SaveDouble(a_ini, POSES, PoseKey(i, "Tilt").c_str(), poses[i].tilt, 0.0, "%g");
-				FUCK::INI::SaveDouble(a_ini, POSES, PoseKey(i, "Turn").c_str(), poses[i].turn, 0.0, "%g");
-				FUCK::INI::SaveDouble(a_ini, POSES, PoseKey(i, "Roll").c_str(), poses[i].roll, 0.0, "%g");
 			}
 		});
 	}
