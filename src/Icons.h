@@ -8,9 +8,9 @@
 // Things with no mesh (spells, powers, shouts) have no picture and keep their text.
 namespace ECM::Icons
 {
-	// starts the per-frame loader while the inventory's open. It runs through SKSE's task queue, as the inventory's own
-	// update can stop while a FLICK window holds the mouse. main thread
-	void Start();
+	// loads and photographs what's on screen: at most two new meshes per call. called once per frame on the main thread
+	// by CharacterScreen::FrameTick(), which keeps running while the inventory's own update is stopped under a FLICK window
+	void Tick();
 
 	// the mesh path an item's picture is made from, as stored on the form (under meshes\). empty for none. main thread
 	[[nodiscard]] std::string ModelPath(RE::TESForm* a_form);

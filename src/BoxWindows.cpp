@@ -101,6 +101,11 @@ namespace ECM::BoxWindows
 
 			void Draw() override
 			{
+				// one main-thread tick per drawn frame, for pictures and post-equip refreshes. from the first box only, so once a frame
+				if (index == 0) {
+					CharacterScreen::RequestFrameTick();
+				}
+
 				const auto   rect  = BoxRect(index);
 				const ImVec2 size  = rect.max - rect.min;
 				const auto   count = CountRect(index, rect);

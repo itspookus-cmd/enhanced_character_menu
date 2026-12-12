@@ -55,7 +55,6 @@ namespace ECM::Icons
 		};
 		std::deque<std::string> g_queue;
 		std::vector<Pending>    g_pending;
-		std::atomic_bool        g_running{ false };
 
 		std::filesystem::path Folder()
 		{
@@ -197,6 +196,7 @@ namespace ECM::Icons
 			request.userdata    = job;
 			request.callback    = &OnRendered;
 
+			logger::info("[Icons] rendering meshes\\{} -> {}", a_pending.model, png);
 			if (!FUCK::RenderModel(request)) {
 				delete job;
 				SetError(fmt::format("FLICK refused to render meshes\\{}", a_pending.model));
@@ -219,65 +219,41 @@ namespace ECM::Icons
 			logger::info("[Icons] cleared the picture cache");
 		}
 
-		void Tick()
-		{
-			if (g_clear.exchange(false)) {
-				Clear();
-			}
-
-			auto* screen = CharacterScreen::GetSingleton();
-			if (Settings::values.showIcons && screen->BoxesVisible()) {
-				// what's on screen: each box's item, and everything in the open grid
-				const auto snapshot = Equipment::Get();
-				for (const auto& state : *snapshot) {
-					Want(state.model);
-				}
-				if (const int open = Grid::OpenBox(); open >= 0) {
-					for (const auto& candidate : (*snapshot)[static_cast<std::size_t>(open)].candidates) {
-						Want(candidate.model);
-					}
-				}
-			}
-
-			for (int i = 0; i < LOADS_PER_FRAME && !g_queue.empty() && g_pending.size() < MAX_IN_FLIGHT; ++i) {
-				const std::string model = std::move(g_queue.front());
-				g_queue.pop_front();
-				Load(model);
-			}
-
-			for (auto it = g_pending.begin(); it != g_pending.end();) {
-				if (--it->frames <= 0) {
-					Render(*it);
-					it = g_pending.erase(it);
-				} else {
-					++it;
-				}
-			}
-		}
-
-		void Schedule()
-		{
-			auto* tasks = SKSE::GetTaskInterface();
-			if (!tasks) {
-				g_running = false;
-				return;
-			}
-			tasks->AddTask([] {
-				Tick();
-				// keeps going while the inventory's open, and until anything loaded has been photographed
-				if (CharacterScreen::GetSingleton()->InventoryOpen() || !g_pending.empty()) {
-					Schedule();
-				} else {
-					g_running = false;
-				}
-			});
-		}
 	}
 
-	void Start()
+	void Tick()
 	{
-		if (!g_running.exchange(true)) {
-			Schedule();
+		if (g_clear.exchange(false)) {
+			Clear();
+		}
+
+		auto* screen = CharacterScreen::GetSingleton();
+		if (Settings::values.showIcons && screen->BoxesVisible()) {
+			// what's on screen: each box's item, and everything in the open grid
+			const auto snapshot = Equipment::Get();
+			for (const auto& state : *snapshot) {
+				Want(state.model);
+			}
+			if (const int open = Grid::OpenBox(); open >= 0) {
+				for (const auto& candidate : (*snapshot)[static_cast<std::size_t>(open)].candidates) {
+					Want(candidate.model);
+				}
+			}
+		}
+
+		for (int i = 0; i < LOADS_PER_FRAME && !g_queue.empty() && g_pending.size() < MAX_IN_FLIGHT; ++i) {
+			const std::string model = std::move(g_queue.front());
+			g_queue.pop_front();
+			Load(model);
+		}
+
+		for (auto it = g_pending.begin(); it != g_pending.end();) {
+			if (--it->frames <= 0) {
+				Render(*it);
+				it = g_pending.erase(it);
+			} else {
+				++it;
+			}
 		}
 	}
 

@@ -68,7 +68,7 @@ namespace ECM
 		inventoryOpen     = true;
 		Equipment::RequestScan();
 		Equipment::Refresh();
-		Icons::Start();
+		rescanFrames = 0;
 
 		const bool spii = GetModuleHandleW(L"ShowPlayerInInventory.dll") != nullptr;
 		logger::info("Inventory opened: enabled={} showing={} centreCamera={} ShowPlayerInInventory.dll {}",
@@ -194,21 +194,42 @@ namespace ECM
 			}
 		}
 
-		// queued equips land over the next frame or two, and the movie may be paused, so rescan a few frames from here
-		struct Rescan
-		{
-			static void Run(int a_framesLeft)
-			{
-				Equipment::RequestScan();
-				Equipment::Refresh();
-				if (a_framesLeft > 0) {
-					if (auto* tasks = SKSE::GetTaskInterface()) {
-						tasks->AddTask([a_framesLeft] { Run(a_framesLeft - 1); });
-					}
-				}
-			}
-		};
-		Rescan::Run(3);
+		// queued equips land over the next frame or two, and the movie may be paused, so rescan now and on the next few
+		// frame ticks
+		Equipment::RequestScan();
+		Equipment::Refresh();
+		rescanFrames = 3;
+	}
+
+	void CharacterScreen::RequestFrameTick()
+	{
+		auto* screen = GetSingleton();
+		if (screen->frameTickQueued.exchange(true)) {
+			return;  // one's already waiting
+		}
+		auto* tasks = SKSE::GetTaskInterface();
+		if (!tasks) {
+			screen->frameTickQueued = false;
+			return;
+		}
+		tasks->AddTask([] {
+			auto* self = GetSingleton();
+			self->FrameTick();
+			self->frameTickQueued = false;  // cleared after, so nothing asked for meanwhile runs again this frame
+		});
+	}
+
+	void CharacterScreen::FrameTick()
+	{
+		if (!inventoryOpen.load()) {
+			return;
+		}
+		if (rescanFrames.load() > 0) {
+			--rescanFrames;
+			Equipment::RequestScan();
+			Equipment::Refresh();
+		}
+		Icons::Tick();
 	}
 
 	void CharacterScreen::SetItemDisplayHidden(bool a_hidden)

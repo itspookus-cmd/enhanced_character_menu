@@ -6,6 +6,21 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: Freeze on opening the inventory with item pictures (verified, fixed)
+
+- Saw: the game froze the moment the inventory opened. The log showed five meshes loaded within
+  2 ms, though the loader takes two per call, then nothing.
+- Cause: SKSE runs its task queue until it's empty, including tasks added while it runs. The
+  picture loader queued itself again from inside its own task to run "next frame", so it ran
+  forever within one frame and the main thread never got out. The post-equip rescan did the same
+  three times over (finite, so no freeze, but it never spread over frames as meant).
+- Fix: no task ever queues itself. The first box's `Draw()` (render thread, once per drawn frame)
+  asks for one main-thread `FrameTick()` through `AddTask`, guarded by a flag cleared at the end
+  of the task. Pictures and post-equip rescans run from there.
+- Rule (CLAUDE.md): never call `AddTask` from inside a task to get a later frame.
+
+---
+
 ## 2026-12-11: Hover grid tested in-game (verified)
 
 The owner ticked every item on PR #2's checklist: the grid opens on the outer side and stays
