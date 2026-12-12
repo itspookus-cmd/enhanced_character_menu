@@ -111,28 +111,30 @@ namespace ECM::SettingsUI
 				Equipment::RequestScan();
 			}
 
-			static const char* const sources[] = { "Grid Inventory's icons", "FLICK 3D render" };
+			static const char* const sources[] = { "Icon pack and Grid Inventory", "FLICK 3D render" };
 			if (FUCK::Combo("Picture source", &v.iconSource, sources, 2)) {
 				Settings::Save();
 				Icons::ClearCache();
 				Equipment::RequestScan();
 				logger::info("[Icons] source set to {}", sources[std::clamp(v.iconSource, 0, 1)]);
 			}
-			FUCK::SetTooltip("Grid Inventory's icons: taken from the icon file Grid Inventory makes (Settings > Icons > Precache All in "
-							 "Grid Inventory). FLICK 3D render: each item's model photographed by this mod.");
+			FUCK::SetTooltip("Icon pack and Grid Inventory: the pictures that come with this mod, plus any your own Grid Inventory icon file "
+							 "has (Precache All in Grid Inventory). FLICK 3D render: each item's model photographed by this mod.");
 
 			if (v.iconSource == 0) {
 				const auto pak = GridIcons::GetInfo();
 				if (!pak.scanned) {
-					FUCK::TextDisabled("%s", "Grid Inventory's icon file is read when the inventory first opens.");
-				} else if (!pak.found) {
-					FUCK::TextWrapped("%s", "Grid Inventory's icon file wasn't found (Data/SKSE/Plugins/GridInventory_icons.pak). "
-											"See the README for how to make it.");
+					FUCK::TextDisabled("%s", "The pictures are looked for when the inventory first opens.");
 				} else {
-					FUCK::Text("Grid Inventory's icon file: %d pictures for %d items", static_cast<int>(pak.records), static_cast<int>(pak.slots));
+					FUCK::Text("Icon pack: %d pictures", static_cast<int>(pak.pack));
+					if (pak.found) {
+						FUCK::Text("Your Grid Inventory icon file: %d pictures", static_cast<int>(pak.slots));
+					} else {
+						FUCK::TextDisabled("%s", "No Grid Inventory icon file (optional: it adds pictures for modded items)");
+					}
 				}
-				if (Check("Render what Grid Inventory hasn't pictured", v.renderMissing,
-						"Items missing from Grid Inventory's icon file are photographed by FLICK instead. Off: they show their name.")) {
+				if (Check("Render what has no picture", v.renderMissing,
+						"Items with no picture in the icon pack or Grid Inventory's file are photographed by FLICK instead. Off: they show their name.")) {
 					Icons::ClearCache();
 					Equipment::RequestScan();
 				}
@@ -186,6 +188,26 @@ namespace ECM::SettingsUI
 			FUCK::Text("Grid Inventory icon file: %s, %d pictures, %d items, %d skipped (10-bit)",
 				!pak.scanned ? "not read yet" : (pak.found ? "found" : "not found"), static_cast<int>(pak.records), static_cast<int>(pak.slots),
 				static_cast<int>(pak.skipped));
+			FUCK::Text("Icon pack: %d pictures", static_cast<int>(pak.pack));
+
+			FUCK::SeparatorText("Make the icon pack (for the mod's author)");
+			FUCK::TextWrapped("%s", "Turns Grid Inventory's icon file into the icon pack that ships with this mod: base game, DLC and "
+									"Creation Club weapons, armour, torches and spells, 128 px PNGs, written to "
+									"Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack.");
+			const auto exp = GridIcons::GetExportStatus();
+			FUCK::BeginDisabled(exp.running);
+			if (FUCK::Button("Make icon pack")) {
+				GridIcons::StartExport();
+			}
+			FUCK::EndDisabled();
+			if (exp.running) {
+				FUCK::Text("Working: %d of %d written", exp.written + exp.missing, exp.total);
+			} else if (exp.done) {
+				FUCK::TextWrapped("%s", exp.message.c_str());
+				if (exp.sexSpecific > 0) {
+					FUCK::TextWrapped("%d armours were left out because their picture depends on the wearer's sex.", exp.sexSpecific);
+				}
+			}
 			const auto icons = Icons::GetStats();
 			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
 				static_cast<int>(icons.failed));

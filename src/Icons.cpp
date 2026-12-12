@@ -59,9 +59,16 @@ namespace ECM::Icons
 		std::vector<Pending>    g_pending;
 
 		constexpr int              EXTRACTS_PER_FRAME = 6;
-		constexpr std::string_view GI_PREFIX          = "gi:";
+		constexpr std::string_view GI_PREFIX          = "gi:";  // from the player's Grid Inventory pak
+		constexpr std::string_view PACK_PREFIX        = "pk:";  // from the icon pack that ships with the mod
 
 		bool IsGridKey(std::string_view a_key) { return a_key.starts_with(GI_PREFIX); }
+		bool IsPackKey(std::string_view a_key) { return a_key.starts_with(PACK_PREFIX); }
+
+		std::uint32_t SlotOf(const std::string& a_key)
+		{
+			return static_cast<std::uint32_t>(std::strtoul(a_key.c_str() + 3, nullptr, 16));
+		}
 
 		std::filesystem::path Folder()
 		{
@@ -112,10 +119,18 @@ namespace ECM::Icons
 				}
 			}
 			const bool grid = IsGridKey(a_key);
+			const bool pack = IsPackKey(a_key);
 			Entry      entry;
-			entry.png = grid ? (Folder() / "GridInventory" / fmt::format("{}.png", a_key.substr(GI_PREFIX.size()))).string() : PngPath(a_key);
+			if (pack) {
+				entry.png = GridIcons::PackPng(SlotOf(a_key));
+			} else if (grid) {
+				entry.png = (Folder() / "GridInventory" / fmt::format("{}.png", a_key.substr(GI_PREFIX.size()))).string();
+			} else {
+				entry.png = PngPath(a_key);
+			}
 			std::error_code ec;
-			entry.state = std::filesystem::exists(entry.png, ec) ? State::kReady : State::kQueued;
+			const bool      exists = std::filesystem::exists(entry.png, ec);
+			entry.state            = exists ? State::kReady : (pack ? State::kFailed : State::kQueued);
 			if (entry.state == State::kQueued) {
 				(grid ? g_extracts : g_queue).push_back(a_key);
 			}
@@ -130,7 +145,7 @@ namespace ECM::Icons
 				std::scoped_lock lock{ g_lock };
 				png = g_entries[a_key].png;
 			}
-			const auto  slot = static_cast<std::uint32_t>(std::strtoul(a_key.c_str() + GI_PREFIX.size(), nullptr, 16));
+			const auto  slot = SlotOf(a_key);
 			std::string error;
 			if (GridIcons::ExtractPng(slot, png, error)) {
 				logger::info("[Icons] copied Grid Inventory's picture {} -> {}", a_key, png);
@@ -322,8 +337,12 @@ namespace ECM::Icons
 		}
 		if (Settings::values.iconSource == 0) {
 			GridIcons::EnsureScanned();
-			if (const auto slot = GridIcons::SlotFor(a_form); GridIcons::Has(slot)) {
-				return fmt::format("{}{:08X}", GI_PREFIX, slot);
+			const auto slot = GridIcons::SlotFor(a_form);
+			if (GridIcons::Has(slot)) {
+				return fmt::format("{}{:08X}", GI_PREFIX, slot);  // the player's own captures come first
+			}
+			if (GridIcons::InPack(slot)) {
+				return fmt::format("{}{:08X}", PACK_PREFIX, slot);
 			}
 			return Settings::values.renderMissing ? ModelPath(a_form) : std::string{};
 		}

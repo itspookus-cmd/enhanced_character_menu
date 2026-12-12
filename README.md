@@ -29,22 +29,28 @@ See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
 Not compatible with [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733),
 which replaces the inventory menu entirely.
 
-## Item pictures from Grid Inventory
+## Item pictures
 
-The boxes and grid show item pictures taken from [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733)'s
-icon file. Grid Inventory photographs each item with the game's own inventory preview, so the angles match the
-normal inventory. It can't run alongside this mod (it replaces the inventory), so its icons are made once, then
-Grid Inventory is switched off:
+The boxes and grid show pictures from the **icon pack** that comes with this mod
+(`Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack/`): base game, DLC and Creation Club weapons,
+armour, torches and spells. Nothing to set up.
 
-1. Turn this mod off and Grid Inventory on in your mod manager.
-2. In game, open Grid Inventory's settings (F5) > Icons > **Precache All**, and wait for it to finish.
-3. Quit. Grid Inventory has written `Data/SKSE/Plugins/GridInventory_icons.pak`
-   (under MO2 it's in the **overwrite** folder: leave it there, or move it into a mod of its own).
-4. Turn Grid Inventory off and this mod back on.
+Pictures for modded items (optional): run [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733)
+once to photograph your own load order. While Grid Inventory is on, turn this mod off (both change the
+inventory screen). In Grid Inventory's settings (F5), go to Icons and press **Precache All**, then quit
+without saving and turn Grid Inventory off again. Its `GridInventory_icons.pak` stays in MO2's Overwrite,
+and this mod reads it first.
 
-Items without a Grid Inventory icon show their name, or can be photographed by this mod instead
-(*Render what Grid Inventory hasn't pictured*, in the settings). After Grid Inventory makes new icons,
-press *Make pictures again*. Spells get pictures too; shouts keep their names.
+Items with no picture show their name, or can be photographed by this mod instead
+(*Render what has no picture*, in the settings).
+
+### Making the icon pack (mod author)
+
+1. Run Grid Inventory's **Precache All** as above, on a profile without armour or weapon retextures
+   (their pictures would ship in the pack).
+2. Turn this mod back on, open the inventory, and in its settings, under Diagnostics, press **Make icon pack**.
+3. The PNGs are written to `Data/SKSE/Plugins/EnhancedCharacterMenu/IconPack/` (MO2: Overwrite).
+   Put that folder in the release archive next to the DLL.
 
 ## Using it
 
