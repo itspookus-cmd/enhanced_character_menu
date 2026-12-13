@@ -6,6 +6,110 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-12: Grid Inventory's angles and ink skin (unverified)
+
+- Owner: the Destiny-style posed renders didn't look good; wants Grid Inventory's equipment tiles (its EQUIP
+  panel, ink skin), split into our two columns.
+- Read Grid Inventory's capture (ItemPreview.cpp, IconCache.cpp): it draws the vanilla Inventory3DManager scene
+  into the backbuffer during its own menu's PostDisplay, twice (over black, then white) for alpha, copies the
+  patch out and restores the backbuffer. Not ported: it needs the Inventory3DManager scene, which FLICK's
+  SetItemDisplayHidden (asked by us and by Show Player In Inventory) keeps empty in the inventory.
+- Its pictures' good angles are data: GridInventory_items.ini (4900 lines, "Plugin|0xLocalID[|F|M] = rx, ry,
+  rz, scale") and _categories.ini, applied as SetEulerAnglesXYZ on the preview model's local rotation. The
+  preview's camera looks from +Y (screen right -X, up +Z), as FLICK's RenderModel does at yaw 0 / pitch 0, so
+  the same Euler angles go on our clone; zoom = FLICK margin 1.03 / scale. Copies ship in Angles/; a player's
+  own GridInventory_*.ini are read after and win.
+- Skin: paper_parchment.png, wash_*.png, slot_*_ink.fic (converted to PNG) in Skin/. Tier shown as a corner
+  triangle (Grid Inventory marks rarity the same way).
+- Removed: the principal-axes posing.
+- Unverified: that the angles match Grid Inventory's pictures under FLICK's camera; FLICK's studio light
+  against the game's inventory light.
+
+---
+
+## 2026-12-12: Grid Inventory icons dropped; Destiny-style tiles with our own posed renders (unverified)
+
+- Saw (owner): the icon pack didn't render, and the owner didn't like Grid Inventory's icons anyway.
+  Reference instead: Destiny 2 item tiles (mobalytics.gg/destiny-2/weapons): weapon on the diagonal,
+  tile coloured by tier, hover card with name, tier/type and description.
+- Decided: back to FLICK's RenderModel, posed by the mesh's own principal axes instead of BSInvMarker.
+  Vertices come from BSGraphics::TriShape::rawVertexData (half floats unless VF_FULLPREC), through each
+  shape's world transform. Long axis to the screen diagonal (weapons, bows, torches) or up (armour); thin
+  axis to the camera. Grip end = the end nearer the mesh origin. FLICK's camera at yaw/pitch 0 looks from
+  +Y: screen right -X, up +Z. Per-kind tilt/turn/roll sliders on top, saved in [Pictures].
+- Tiers from material keyword editor IDs; enchanted +1. Destiny's colours: Exotic CEAE33, Legendary 522F65,
+  Rare 5076A3, Uncommon 366F42, Common C3BCB4.
+- Removed: GridIcons (pak reader, icon pack export).
+- Unverified: everything above in-game; whether rawVertexData is kept for loaded ground meshes; which way
+  armour faces after posing; why helmet/gauntlets/boots failed in the first FLICK attempt (the log now
+  says how many shapes and vertices each mesh gave).
+
+---
+
+## 2026-12-12: Grid Inventory's pak not found on the owner's setup (verified); added a shipped icon pack
+
+- Saw (log): `[GridIcons] Data/SKSE/Plugins/GridInventory_icons.pak: 0 pictures, 0 items (not found)`.
+  Grid Inventory's icons only exist after it has been run with Precache All; nothing ships with it for us.
+- Decided (owner): players shouldn't need Grid Inventory. Added "Make icon pack": base game/DLC/CC weapons,
+  armour, torches and spells (same rule as Grid Inventory's ShippableSource), sex-specific armour left out,
+  shrunk to 128 px PNGs in SKSE/Plugins/EnhancedCharacterMenu/IconPack. Lookup: the player's own pak first,
+  then the pack. A raw pak is ~250 KB per picture, too big to ship as is.
+- Unverified: the export in-game, pack size, picture quality at 128 px.
+
+---
+
+## 2026-12-12: FLICK-rendered item pictures look wrong (verified); switching to Grid Inventory's icons
+
+- Saw (screenshot): Iron War Axe tiny and end-on; Iron Armor cuirass a thin edge-on sliver; helmet,
+  gauntlets and boots had no picture. Iron HelmetGND and BootsGND carry no BSInvMarker.
+- So applying the BSInvMarker angles with `NiMatrix3::SetEulerAnglesXYZ` before FLICK's camera does
+  not reproduce the game's preview angle. Not investigated further.
+- Decided (owner): read Grid Inventory's icon file instead. Its icons come from the game's own
+  Inventory3DManager preview. Pak format and key from its IconCache.cpp: records are
+  `magic | key u64 | w | h | fmt | [36B rot for FIC6/7/9] | len | RGBA`; key = ModelSlot32 << 32 | angle/light
+  hash. We index by the top 32 bits only (mesh slot) and take the last record per slot, so its
+  per-item angle settings don't need reproducing. BGRA (DXGI 87/88) is swapped; 10-bit records skipped.
+- Unverified: that our ported ModelSlot32 gives the same slots in-game, and that FLICK loads the PNGs.
+
+---
+
+## 2026-12-12: Freeze on opening the inventory with item pictures (verified, fixed)
+
+- Saw: the game froze the moment the inventory opened. The log showed five meshes loaded within
+  2 ms, though the loader takes two per call, then nothing.
+- Cause: SKSE runs its task queue until it's empty, including tasks added while it runs. The
+  picture loader queued itself again from inside its own task to run "next frame", so it ran
+  forever within one frame and the main thread never got out. The post-equip rescan did the same
+  three times over (finite, so no freeze, but it never spread over frames as meant).
+- Fix: no task ever queues itself. The first box's `Draw()` (render thread, once per drawn frame)
+  asks for one main-thread `FrameTick()` through `AddTask`, guarded by a flag cleared at the end
+  of the task. Pictures and post-equip rescans run from there.
+- Rule (CLAUDE.md): never call `AddTask` from inside a task to get a later frame.
+
+---
+
+## 2026-12-11: Hover grid tested in-game (verified)
+
+The owner ticked every item on PR #2's checklist: the grid opens on the outer side and stays
+open moving into it; click equips, right-click unequips (grid and box); one-handers, shields,
+torches and spells in each hand; two-handers from the right-hand grid; powers and shouts swap;
+the item list (G) shows the new equipment; long grids scroll; count squares are right.
+So equipping through SKSE's task queue works while a FLICK window holds the mouse.
+
+## 2026-12-11: Item pictures, approach (unverified)
+
+- `BSModelDB::Demand` adds `meshes\` itself and returns the model cache's shared template, so
+  it must be cloned before changing anything (Menu Studio's Backdrop.cpp, same finding).
+- Each item's ground mesh carries the game's inventory preview angle as a `BSInvMarker` extra
+  data named "INV" (Euler XYZ, fixed-range). Applied to the clone's rotation before rendering.
+- FLICK's `RenderModel` (API v9+) photographs a loaded model to a PNG on its writer thread;
+  `transparent` clears the backdrop. Shapes with no loaded texture are skipped, so the render
+  waits 8 frames after the load.
+- Pictures are driven by a self-rescheduling SKSE task, not AdvanceMovie, which stops while a
+  FLICK window holds the mouse (the grid would never get its pictures).
+
+---
+
 ## 2026-12-11: First in-game test of iteration 1 (verified)
 
 Setup: AE, SkyUI, Show Player In Inventory + FLICK, no Menu Studio, no Skyrim Souls RE.

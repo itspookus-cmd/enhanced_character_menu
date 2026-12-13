@@ -34,6 +34,11 @@ namespace ECM
 		// window holds the mouse (noted in Menu Studio's source). any thread may call ScheduleEquips()
 		static void ScheduleEquips();
 
+		// asks for one FrameTick() on the main thread. the render thread calls it once per drawn frame, from the first box.
+		// SKSE runs its task queue until it's empty, so a task must never queue itself again: that loops forever within one
+		// frame and freezes the game (found in testing). this is the only way per-frame main-thread work gets scheduled
+		static void RequestFrameTick();
+
 		RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_event, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override;
 
 	private:
@@ -44,10 +49,13 @@ namespace ECM
 		void SetListHidden(RE::InventoryMenu* a_menu, bool a_hidden);
 		void SetItemDisplayHidden(bool a_hidden);
 		void ApplyPendingEquips();
+		void FrameTick();
 
 		std::atomic_bool         inventoryOpen{ false };
 		std::atomic_bool         showing{ false };
 		std::atomic<const char*> listPath{ "not looked for yet" };
+		std::atomic_bool         frameTickQueued{ false };
+		std::atomic_int          rescanFrames{ 0 };
 
 		// main thread only
 		bool listHidden        = false;

@@ -28,6 +28,9 @@ background. See README.md and ROADMAP.md.
   the InventoryMenu `AdvanceMovie` hook, `OnAsyncInput`, or `SKSE::GetTaskInterface()->AddUITask`.
 - FLICK `Draw()` runs on the render thread. Draw from snapshots; request changes through
   flags that the main thread applies.
+- Never queue an SKSE task from inside a task to get "the next frame": SKSE runs the queue until
+  it's empty, so that loops forever in one frame and freezes the game. Per-frame main-thread work
+  goes through `CharacterScreen::RequestFrameTick()` / `FrameTick()`.
 - Never leave the game changed after the menu closes: restore anything hidden or moved.
 - Pinned dependencies: CommonLib (`extern/CommonLibSSE`) and the FLICK API (`src/API`) are
   the same commits Show Player In Inventory builds against. Bump them deliberately.

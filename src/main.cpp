@@ -1,6 +1,7 @@
 #include "BoxWindows.h"
 #include "CharacterScreen.h"
 #include "Grid.h"
+#include "IconAngles.h"
 #include "Settings.h"
 #include "SettingsUI.h"
 
@@ -33,6 +34,7 @@ namespace
 			return;
 		}
 		ECM::Settings::Load();
+		ECM::IconAngles::Load();
 		ECM::BoxWindows::Register();
 		ECM::Grid::Register();
 		ECM::CharacterScreen::GetSingleton()->Install();

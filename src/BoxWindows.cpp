@@ -4,6 +4,9 @@
 #include "DrawUtil.h"
 #include "Equipment.h"
 #include "Grid.h"
+#include "Icons.h"
+#include "ItemInfo.h"
+#include "Skin.h"
 #include "Settings.h"
 
 namespace ECM::BoxWindows
@@ -57,6 +60,23 @@ namespace ECM::BoxWindows
 			}
 		}
 
+		Skin::Outline OutlineFor(Equipment::Slot a_slot)
+		{
+			using S = Equipment::Slot;
+			switch (a_slot) {
+			case S::kRightHand: return Skin::Outline::kWeapon;
+			case S::kLeftHand:  return Skin::Outline::kShield;
+			case S::kRing1:
+			case S::kRing2:     return Skin::Outline::kRing;
+			case S::kHead:      return Skin::Outline::kHead;
+			case S::kBody:      return Skin::Outline::kBody;
+			case S::kHands:     return Skin::Outline::kHands;
+			case S::kFeet:      return Skin::Outline::kFeet;
+			case S::kNeck:      return Skin::Outline::kNecklace;
+			default:            return Skin::Outline::kAccessory;
+			}
+		}
+
 		class BoxWindow final : public FUCK::IWindow
 		{
 		public:
@@ -100,6 +120,11 @@ namespace ECM::BoxWindows
 
 			void Draw() override
 			{
+				// one main-thread tick per drawn frame, for pictures and post-equip refreshes. from the first box only, so once a frame
+				if (index == 0) {
+					CharacterScreen::RequestFrameTick();
+				}
+
 				const auto   rect  = BoxRect(index);
 				const ImVec2 size  = rect.max - rect.min;
 				const auto   count = CountRect(index, rect);
@@ -153,46 +178,65 @@ namespace ECM::BoxWindows
 				}
 				const bool gridOpen = Grid::OpenBox() == static_cast<int>(index);
 
-				// the box: a dark translucent tile with a light frame. bright while hovered or its grid's open, gold while editing
-				const float fill = state.available ? v.boxOpacity : v.boxOpacity * 0.45f;
-				FUCK::DrawScreenRectFilled(rect.min, rect.max, Colour(18, 20, 24, fill), 2.0f);
-				ImU32 frame = Colour(210, 214, 220, hovered || gridOpen ? 0.95f : 0.45f);
+				// the box: Grid Inventory's ink tile. parchment, a grey wash behind what's equipped, the slot's ink outline when it's
+				// empty, a thin brown frame (darker while hovered or its grid's open, gold while editing), and the tier's corner
+				const bool          filled = state.available && !state.name.empty();
+				const std::uint32_t seed   = static_cast<std::uint32_t>(index) * 7919u + 17u;
+				Skin::DrawPaper(rect.min, rect.max, seed, state.available ? 1.0f : 0.55f);
+				if (filled) {
+					Skin::DrawWash(rect.min, rect.max, seed);
+				}
 				if (editing) {
-					frame = Colour(GOLD_R, GOLD_G, GOLD_B, hovered || active ? 1.0f : 0.8f);
+					FUCK::DrawScreenRect(rect.min, rect.max, Colour(GOLD_R, GOLD_G, GOLD_B, hovered || active ? 1.0f : 0.8f), 0.0f, 2.0f);
+				} else {
+					Skin::DrawFrame(rect.min, rect.max, hovered || gridOpen, StageScale());
 				}
-				if (!state.available) {
-					frame = Colour(150, 150, 150, 0.25f);
-				}
-				FUCK::DrawScreenRect(rect.min, rect.max, frame, 2.0f, hovered || gridOpen ? 2.0f : 1.0f);
 
 				if (v.showCounts && state.available) {
 					DrawCountSquares(index, rect, state.Others());
 				}
 
-				// text, sized to the box: the slot's name, then what's equipped. placeholders until the item pictures arrive
+				// the item's picture, once it's been photographed
+				const ImTextureID icon = filled ? Icons::Get(state.icon) : ImTextureID{};
+				if (icon) {
+					const float inset = size.x * 0.04f;
+					FUCK::AddImage(icon, ImVec2{ rect.min.x + inset, rect.min.y + inset }, ImVec2{ rect.max.x - inset, rect.max.y - inset });
+				} else if (!filled) {
+					Skin::DrawOutline(rect.min, rect.max, OutlineFor(info.slot), state.available ? 1.0f : 0.4f);
+				}
+				if (filled) {
+					Skin::DrawTierCorner(rect.min, rect.max, state.tier);
+				}
+
+				// text, in ink, sized to the box: the name of what's equipped while it has no picture (spells, shouts, or still
+				// being photographed), and the slot's name when asked for
 				const float inner = std::max(3.0f, size.x * 0.07f);
 				const float width = size.x - inner * 2.0f;
 				ImVec2      cursor{ rect.min.x + inner, rect.min.y + inner };
-
-				if (v.showLabels) {
+				Skin::PushText();
+				if (v.showLabels && !icon && filled) {
 					FUCK::PushFont(FUCK::GetFont(FUCK::Font::kLight), std::max(10.0f, size.y * 0.15f));
 					cursor.y = DrawLines(FitText(info.label, width, 1), cursor, true);
 					FUCK::PopFont();
 				}
-
-				FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), std::max(11.0f, size.y * 0.18f));
-				const float lineHeight = FUCK::CalcTextSize("Ag").y;
-				const int   maxLines   = std::max(1, static_cast<int>((rect.max.y - inner - cursor.y) / lineHeight));
-				if (!state.available) {
-					DrawLines({ "-" }, cursor, true);
-				} else if (state.name.empty()) {
-					DrawLines({ "Empty" }, cursor, true);
-				} else {
+				if (filled && !icon) {
+					FUCK::PushFont(FUCK::GetFont(FUCK::Font::kRegular), std::max(11.0f, size.y * 0.18f));
+					const float lineHeight = FUCK::CalcTextSize("Ag").y;
+					const int   maxLines   = std::max(1, static_cast<int>((rect.max.y - inner - cursor.y) / lineHeight));
 					DrawLines(FitText(state.name, width, maxLines), cursor, false);
+					FUCK::PopFont();
 				}
-				FUCK::PopFont();
+				Skin::PopText();
 
-				if (hovered && !active) {
+				if (hovered && !active && !editing && state.available && !state.name.empty()) {
+					// the item's card, on the character's side of the box so it doesn't cover the grid
+					const bool  left = info.leftColumn;
+					const float gap  = 12.0f * StageScale();
+					ItemInfo::RequestCard(state.formID, state.listIndex, state.name, state.icon);
+					ItemInfo::DrawCard(state.formID, state.listIndex, state.name,
+						info.slot != Equipment::Slot::kPower ? "Right-click to take it off" : "",
+						ImVec2{ left ? rect.max.x + gap : rect.min.x - gap, (rect.min.y + rect.max.y) * 0.5f }, left ? 0.0f : 1.0f);
+				} else if (hovered && !active) {
 					std::string tip = fmt::format("{}: {}", info.label, state.available ? (state.name.empty() ? "Empty" : state.name) : "Unavailable");
 					if (!state.note.empty()) {
 						tip += fmt::format("\n{}", state.note);

@@ -4,6 +4,9 @@
 #include "CameraOverride.h"
 #include "CharacterScreen.h"
 #include "Grid.h"
+#include "Equipment.h"
+#include "IconAngles.h"
+#include "Icons.h"
 #include "Settings.h"
 
 namespace ECM::SettingsUI
@@ -102,6 +105,37 @@ namespace ECM::SettingsUI
 				Settings::Save();
 			}
 			Slider("Grid cell size", v.gridCellScale, 0.4f, 2.0f, "%.2f", "A grid cell's size against a box's.");
+
+			FUCK::SeparatorText("Item pictures");
+			if (Check("Show item pictures", v.showIcons, "Shows each item's picture in its box and grid cell. Spells and shouts keep their names.")) {
+				Equipment::RequestScan();
+			}
+
+			// the angles, one kind of item at a time
+			static int kind = 0;
+			FUCK::Combo("Angles for", &kind, Settings::POSE_NAMES.data(), static_cast<int>(Settings::POSE_KINDS));
+			FUCK::SetTooltip("Which kind of item the sliders below turn, on top of Grid Inventory's angle for each item.");
+			kind       = std::clamp(kind, 0, static_cast<int>(Settings::POSE_KINDS) - 1);
+			auto& pose = Settings::poses[static_cast<std::size_t>(kind)];
+			const auto angle = [&](const char* a_label, float& a_value, const char* a_help) {
+				Slider(a_label, a_value, -180.0f, 180.0f, "%.0f deg", a_help);
+				if (FUCK::IsItemDeactivatedAfterEdit()) {
+					Icons::ClearCache(kind);
+				}
+			};
+			angle("Tilt", pose.tilt, "Tips the pictures towards or away from you. They're photographed again when you let go.");
+			angle("Turn", pose.turn, "Turns the pictures left or right. They're photographed again when you let go.");
+			angle("Roll", pose.roll, "Spins the pictures flat on the screen. They're photographed again when you let go.");
+			if (FUCK::Button("Reset these angles")) {
+				pose = Settings::Pose{};
+				Settings::Save();
+				Icons::ClearCache(kind);
+			}
+			FUCK::SameLine();
+			if (FUCK::Button("Make all pictures again")) {
+				Icons::ClearCache();
+			}
+			FUCK::SetTooltip("Deletes the saved pictures, so every item is photographed again.");
 			if (FUCK::Button("Reset layout")) {
 				Settings::ResetLayout();
 				logger::info("[Layout] reset");
@@ -130,6 +164,14 @@ namespace ECM::SettingsUI
 			}
 			FUCK::Text("Cursor over a box or the grid: %s", BoxWindows::AnyHovered() ? "yes" : "no");
 			FUCK::Text("Grid open for box: %d", Grid::OpenBox());
+			FUCK::Text("Picture angles: %d items, %d categories%s", static_cast<int>(IconAngles::ItemCount()),
+				static_cast<int>(IconAngles::CategoryCount()), IconAngles::CategoryCount() ? "" : " (Angles folder missing?)");
+			const auto icons = Icons::GetStats();
+			FUCK::Text("Pictures: %d ready, %d in progress, %d failed", static_cast<int>(icons.ready), static_cast<int>(icons.working),
+				static_cast<int>(icons.failed));
+			if (!icons.lastError.empty()) {
+				FUCK::TextWrapped("Last picture problem: %s", icons.lastError.c_str());
+			}
 			FUCK::TextDisabled("%s", "The same details are written to EnhancedCharacterMenu.log in the SKSE log folder.");
 		}
 

@@ -1,5 +1,8 @@
 #include "Equipment.h"
 
+#include "Icons.h"
+#include "ItemInfo.h"
+
 // windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
 #undef GetObject
 
@@ -114,6 +117,7 @@ namespace ECM::Equipment
 				if (targets.empty()) {
 					continue;
 				}
+				const std::string icon = Icons::KeyFor(object);
 
 				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
 					for (const Slot slot : targets) {
@@ -140,6 +144,8 @@ namespace ECM::Equipment
 							c.formID    = object->GetFormID();
 							c.count     = n;
 							c.listIndex = index;
+							c.icon      = icon;
+							c.tier      = std::to_underlying(ItemInfo::TierOf(object, xList));
 							const char* name = xList->GetDisplayName(object);
 							c.name      = name && *name ? name : BaseName(object);
 							add(c, xList->HasType<RE::ExtraWorn>(), xList->HasType<RE::ExtraWornLeft>());
@@ -154,6 +160,8 @@ namespace ECM::Equipment
 					c.formID = object->GetFormID();
 					c.count  = count - listed;
 					c.name   = BaseName(object);
+					c.icon   = icon;
+					c.tier   = std::to_underlying(ItemInfo::TierOf(object));
 					add(c, false, false);
 				}
 			}
@@ -187,6 +195,8 @@ namespace ECM::Equipment
 				c.formID = spell->GetFormID();
 				c.name   = BaseName(spell);
 				c.kind   = Kind::kSpell;
+				c.icon   = Icons::KeyFor(spell);
+				c.tier   = std::to_underlying(ItemInfo::TierOf(spell));
 
 				switch (spell->GetSpellType()) {
 				case RE::MagicSystem::SpellType::kPower:
@@ -218,6 +228,7 @@ namespace ECM::Equipment
 						c.formID   = shout->GetFormID();
 						c.name     = BaseName(shout);
 						c.kind     = Kind::kShout;
+					c.tier     = std::to_underlying(ItemInfo::TierOf(shout));
 						c.equipped = power == shout;
 						a_out[Index(Slot::kPower)].push_back(std::move(c));
 					}
@@ -358,6 +369,7 @@ namespace ECM::Equipment
 			if (a_form) {
 				a_state.formID = a_form->GetFormID();
 				a_state.name   = BaseName(a_form);
+				a_state.icon   = Icons::KeyFor(a_form);
 			}
 		};
 
@@ -396,7 +408,20 @@ namespace ECM::Equipment
 		fill(at(Slot::kNeck), player->GetWornArmor(BipedSlot::kAmulet));
 
 		for (std::size_t i = 0; i < Settings::BOX_COUNT; ++i) {
-			(*next)[i].candidates = g_candidates[i];
+			auto& state      = (*next)[i];
+			state.candidates = g_candidates[i];
+			if (!state.formID) {
+				continue;
+			}
+			// the equipped copy's tier and extra list, from the scan; else the base item's
+			const auto equipped = std::ranges::find_if(state.candidates,
+				[&](const Candidate& a_c) { return a_c.equipped && a_c.formID == state.formID; });
+			if (equipped != state.candidates.end()) {
+				state.tier      = equipped->tier;
+				state.listIndex = equipped->listIndex;
+			} else {
+				state.tier = std::to_underlying(ItemInfo::TierOf(RE::TESForm::LookupByID(state.formID)));
+			}
 		}
 
 		std::scoped_lock lock{ g_snapshotLock };
