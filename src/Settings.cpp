@@ -94,6 +94,7 @@ namespace ECM::Settings
 			values.leftColumnX  = defaults.leftColumnX;
 			values.rightColumnX = defaults.rightColumnX;
 			values.columnY      = defaults.columnY;
+			values.gridCellScale = defaults.gridCellScale;
 			boxOffsets.fill(ImVec2{});
 			migrated = true;
 			logger::info("Settings from version {}: box layout reset for the twelve-box screen", values.version);

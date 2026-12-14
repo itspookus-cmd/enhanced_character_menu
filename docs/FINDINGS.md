@@ -6,6 +6,34 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-15: The owner's mockup as the character screen (unverified)
+
+The owner sent the look they want: a dark Nordic header (emblem, name, race and level, XP bar,
+Map / Skills / Character / Inventory / Magic / Journal tabs, settings), the character centre, square
+tiles with the slot names outside them, armour and health / magicka / stamina beside the right column,
+a DRAGONBORN banner under the character, and a footer with carry weight, gold and E / F / R / Esc keys.
+
+- Built on the Magelight page, not FLICK or Scaleform: serif names, letter spacing, glows and gradients
+  are CSS. Checked in a browser against `demo.js` at 1672x941 (the mockup's size), 1024x768 and 2560x1080.
+- Slots are now six a side: power (a diamond above the left column), right hand, bow, ammo, dagger,
+  left hand | head, chest, hands, feet, amulet, ring. Ring 2 is gone (vanilla allows one ring).
+- Skyrim has no bow or dagger slot. Decided: they're quick-swap boxes. Each shows the bow (or dagger)
+  in hand, else the last one used, kept in the SKSE co-save (record `QSWP` under `ECMN`). Clicking the
+  box or pressing E takes it in hand: a bow in both hands, a dagger in the right.
+- The hover grid now fits its columns to the room between the box and the screen's edge: with the
+  mockup's spacing, a four-column grid covered the left column (seen in the browser). Grid cells
+  default to 0.72 of a box. Settings version 2 resets old box positions and the cell size once.
+- On a narrow screen (4:3, 5:4) the columns move in so the slot names still fit.
+- Armour rating is `Actor::CalcArmorRating()`. Unverified that it matches the game's own number:
+  the log line `armour rating shown X (damage resist Y)` on each open is there to compare.
+- Tabs: Map, Skills, Magic and Journal close the inventory and open that menu through the UI message
+  queue; Inventory switches to the item list; the gear switches to the item list and opens FLICK.
+  Unverified that every menu opens cleanly this way.
+- F toggles the game's favourite mark (items: `InventoryChanges::SetFavorite`, spells and shouts:
+  `MagicFavorites`). Unverified for a plain stack with no extra data (it's passed no extra list).
+- The menu's own bottom bar (`_root.Menu_mc.bottomBar`, vanilla `BottomBar_mc`) is hidden under the
+  page's footer while the character screen shows, and shown again on switching back.
+
 ## 2026-12-12: The owner's icon pack (Skyrim Weapon Icons); tiers follow it (unverified)
 
 - The pack: 250 weapons, 300x300 RGB PNGs with the tier colour as background, in folders "1 Mythic" ...

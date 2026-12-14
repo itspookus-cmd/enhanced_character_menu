@@ -1,7 +1,7 @@
 # Enhanced Character Menu: project rules
 
 SKSE plugin (C++23, CommonLibSSE-NG) that turns Skyrim's inventory into a Destiny-style
-character screen: character dead centre, five equipment boxes per side. Built on top of
+character screen: character dead centre, six equipment boxes per side (the owner's mockup). Built on top of
 Show Player In Inventory (camera), FLICK (camera API, settings page) and Magelight UI (the
 character screen itself is an HTML page). Menu Studio provides the background. See README.md
 and ROADMAP.md.

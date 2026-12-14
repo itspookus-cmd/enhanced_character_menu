@@ -2,15 +2,21 @@
 
 A Destiny-style character screen for Skyrim Special Edition and Anniversary Edition.
 When the inventory opens, your character stands dead centre with their whole body in
-view. Five equipment boxes sit on each side:
+view, under a header with your name, race, level and XP, and over a footer with your carry
+weight and gold. Six equipment boxes sit on each side:
 
 | Left: weapons & combat | Right: armour & wearables |
 |---|---|
-| Equipped power / shout | Head (helmet, hood, circlet) |
-| Right hand | Body (cuirass, robes, clothing) |
-| Left hand | Hands (gauntlets, gloves) |
-| Ring 1 | Feet (boots, shoes) |
-| Ring 2 | Neck (amulet, necklace) |
+| Equipped power / shout (the diamond) | Head (helmet, hood, circlet) |
+| Right hand | Chest (cuirass, robes, clothing) |
+| Bow: your last bow or crossbow, click to take it in hand | Hands (gauntlets, gloves) |
+| Ammo: arrows or bolts | Feet (boots, shoes) |
+| Dagger: your last dagger, click to take it in hand | Amulet (amulet, necklace) |
+| Left hand | Ring |
+
+Your armour rating, health, magicka and stamina sit beside the right column. Hover a box for
+everything that fits it; click to equip, right-click to take off, E to equip, F to favourite,
+R to hold the item card.
 
 A hotkey switches between this screen and the normal item list. Box size, spacing and
 position, plus the camera's zoom, can all be changed in-game.

@@ -38,7 +38,7 @@ namespace ECM::Settings
 		// hover grid
 		int   gridColumns   = 4;
 		int   gridRows      = 4;      // rows shown before it scrolls
-		float gridCellScale = 0.9f;   // a grid cell's size against a box's
+		float gridCellScale = 0.72f;   // a grid cell's size against a box's
 
 		// item pictures, from the icon pack
 		bool showIcons = true;
