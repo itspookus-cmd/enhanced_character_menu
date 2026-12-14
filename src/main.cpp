@@ -1,4 +1,5 @@
 #include "CharacterScreen.h"
+#include "Equipment.h"
 #include "Page.h"
 #include "Settings.h"
 #include "SettingsUI.h"
@@ -70,6 +71,7 @@ SKSE_PLUGIN_LOAD(const SKSE::LoadInterface* a_skse)
 {
 	InitializeLog();
 	SKSE::Init(a_skse, false);
+	ECM::Equipment::RegisterSerialization();
 
 	SKSE::GetMessagingInterface()->RegisterListener([](SKSE::MessagingInterface::Message* a_msg) {
 		if (a_msg->type == SKSE::MessagingInterface::kDataLoaded) {

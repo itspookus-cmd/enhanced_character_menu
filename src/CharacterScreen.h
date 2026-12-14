@@ -42,6 +42,7 @@ namespace ECM
 		void OnOpen();
 		void OnClose();
 		void SetListHidden(RE::InventoryMenu* a_menu, bool a_hidden);
+		void SetBottomBarHidden(RE::InventoryMenu* a_menu, bool a_hidden);
 		void SetItemDisplayHidden(bool a_hidden);
 
 		std::atomic_bool         inventoryOpen{ false };
@@ -51,6 +52,7 @@ namespace ECM
 
 		// main thread only
 		bool listHidden        = false;
+		bool barHidden         = false;  // the menu's own bottom bar (armour, weight, gold), under the page's footer
 		bool itemDisplayHidden = false;
 		bool settingsDirty     = false;
 		bool loggedListMissing = false;

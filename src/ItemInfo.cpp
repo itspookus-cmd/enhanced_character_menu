@@ -203,8 +203,13 @@ namespace ECM::ItemInfo
 				if (const float rating = armor->GetArmorRating(); rating > 0.0f) {
 					card.stats.emplace_back("Armor", Number(rating));
 				}
+			} else if (auto* ammo = form->As<RE::TESAmmo>()) {
+				if (const float damage = ammo->GetRuntimeData().data.damage; damage > 0.0f) {
+					card.stats.emplace_back("Damage", Number(damage));
+				}
 			}
-			if (form->Is(RE::FormType::Weapon) || form->Is(RE::FormType::Armor) || form->Is(RE::FormType::Light)) {
+			if (form->Is(RE::FormType::Weapon) || form->Is(RE::FormType::Armor) || form->Is(RE::FormType::Light) ||
+				form->Is(RE::FormType::Ammo)) {
 				card.stats.emplace_back("Weight", Number(form->GetWeight()));
 				card.stats.emplace_back("Value", std::to_string(form->GetGoldValue()));
 			}
@@ -332,6 +337,9 @@ namespace ECM::ItemInfo
 		if (a_form->Is(RE::FormType::Light)) {
 			return "Torch";
 		}
+		if (auto* ammo = a_form->As<RE::TESAmmo>()) {
+			return ammo->IsBolt() ? "Bolt" : "Arrow";
+		}
 		if (a_form->Is(RE::FormType::Shout)) {
 			return "Shout";
 		}
@@ -404,6 +412,9 @@ namespace ECM::ItemInfo
 		}
 		if (a_form->Is(RE::FormType::Light)) {
 			return "misc_tool";
+		}
+		if (a_form->Is(RE::FormType::Ammo)) {
+			return "weap_ammo";
 		}
 		return "misc";
 	}

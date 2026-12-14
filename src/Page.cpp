@@ -80,6 +80,32 @@ namespace ECM::Page
 			}
 		}
 
+		// the header, stats column and footer: who the player is and how they stand
+		std::string PlayerJson()
+		{
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			if (!player) {
+				return "{}";
+			}
+			auto*      avo = player->AsActorValueOwner();
+			const auto av  = [&](RE::ActorValue a_value) { return avo ? avo->GetActorValue(a_value) : 0.0f; };
+
+			float xp = 0.0f;
+			if (auto* skills = player->GetInfoRuntimeData().skills; skills && skills->data && skills->data->levelThreshold > 0.0f) {
+				xp = std::clamp(skills->data->xp / skills->data->levelThreshold, 0.0f, 1.0f);
+			}
+			const char* name = player->GetName();
+			auto*       race = player->GetRace();
+			const char* raceName = race ? race->GetName() : nullptr;
+
+			return fmt::format(
+				R"({{"name":{},"race":{},"level":{},"xp":{:.3f},"armor":{},"health":{},"magicka":{},"stamina":{},"weight":{},"weightMax":{},"gold":{}}})",
+				ItemInfo::Quote(name ? name : ""), ItemInfo::Quote(raceName ? raceName : ""), player->GetLevel(), xp,
+				std::lround(player->CalcArmorRating()), std::lround(av(RE::ActorValue::kHealth)), std::lround(av(RE::ActorValue::kMagicka)),
+				std::lround(av(RE::ActorValue::kStamina)), std::lround(av(RE::ActorValue::kInventoryWeight)),
+				std::lround(av(RE::ActorValue::kCarryWeight)), player->GetGoldAmount());
+		}
+
 		std::string StateJson()
 		{
 			using ItemInfo::Quote;
@@ -91,9 +117,10 @@ namespace ECM::Page
 			}
 			std::string json = fmt::format(
 				R"({{"layout":{{"boxSize":{:g},"boxGap":{:g},"leftX":{:g},"rightX":{:g},"columnY":{:g},"boxOpacity":{:g},)"
-				R"("showLabels":{},"showCounts":{},"showIcons":{},"gridColumns":{},"gridRows":{},"cellScale":{:g},"offsets":[{}]}},"boxes":[)",
+				R"("showLabels":{},"showCounts":{},"showIcons":{},"gridColumns":{},"gridRows":{},"cellScale":{:g},"rows":{},"offsets":[{}]}},)"
+				R"("player":{},"boxes":[)",
 				v.boxSize, v.boxGap, v.leftColumnX, v.rightColumnX, v.columnY, v.boxOpacity, v.showLabels, v.showCounts, v.showIcons,
-				v.gridColumns, v.gridRows, v.gridCellScale, offsets);
+				v.gridColumns, v.gridRows, v.gridCellScale, Equipment::ROWS, offsets, PlayerJson());
 
 			const auto snapshot = Equipment::Get();
 			for (std::size_t i = 0; i < Settings::BOX_COUNT; ++i) {
@@ -101,13 +128,15 @@ namespace ECM::Page
 				const auto& state = (*snapshot)[i];
 				std::string items;
 				for (const auto& c : state.candidates) {
-					items += fmt::format(R"({}{{"formID":{},"listIndex":{},"name":{},"count":{},"kind":"{}","equipped":{},"tier":{},"icon":{}}})",
-						items.empty() ? "" : ",", c.formID, c.listIndex, Quote(c.name), c.count, KindName(c.kind), c.equipped, c.tier, Quote(c.icon));
+					items += fmt::format(R"({}{{"formID":{},"listIndex":{},"name":{},"count":{},"kind":"{}","equipped":{},"favorite":{},"tier":{},"icon":{}}})",
+						items.empty() ? "" : ",", c.formID, c.listIndex, Quote(c.name), c.count, KindName(c.kind), c.equipped, c.favorite, c.tier,
+						Quote(c.icon));
 				}
 				json += fmt::format(
-					R"({}{{"box":{},"label":{},"left":{},"row":{},"available":{},"note":{},"name":{},"formID":{},"listIndex":{},"tier":{},"icon":{},"items":[{}]}})",
-					i ? "," : "", i, Quote(info.label), info.leftColumn, info.row, state.available, Quote(state.note), Quote(state.name), state.formID,
-					state.listIndex, state.tier, Quote(state.icon), items);
+					R"({}{{"box":{},"label":{},"left":{},"row":{},"quick":{},"inHand":{},"available":{},"note":{},"name":{},"formID":{},"listIndex":{},)"
+					R"("count":{},"tier":{},"icon":{},"items":[{}]}})",
+					i ? "," : "", i, Quote(info.label), info.leftColumn, info.row, Equipment::IsQuickSwap(info.slot), state.inHand, state.available,
+					Quote(state.note), Quote(state.name), state.formID, state.listIndex, state.count, state.tier, Quote(state.icon), items);
 			}
 			json += "]}";
 			return json;
@@ -149,7 +178,7 @@ namespace ECM::Page
 			}
 			logger::info("[Page] {}", a_command);
 
-			if (verb == "equip" || verb == "unequip") {
+			if (verb == "equip" || verb == "unequip" || verb == "favorite") {
 				std::size_t  box    = 0;
 				RE::FormID   formID = 0;
 				std::int32_t list   = -1;
@@ -160,7 +189,7 @@ namespace ECM::Page
 					SetError(fmt::format("{}: no {:08X} (copy {}) for box {} any more", verb, formID, list, box));
 					return;
 				}
-				Equipment::Queue({ box, *candidate, verb == "unequip" });
+				Equipment::Queue({ box, *candidate, verb == "unequip", verb == "favorite" });
 				screen->ApplyPendingEquips();
 			} else if (verb == "card") {
 				RE::FormID   formID = 0;
@@ -190,6 +219,36 @@ namespace ECM::Page
 				}
 			} else if (verb == "close") {
 				CloseInventory();
+			} else if (verb == "menu") {
+				// the header's tabs
+				std::string which;
+				in >> which;
+				if (which == "inventory") {
+					screen->Toggle();  // the game's item list
+				} else if (which == "settings") {
+					screen->Toggle();  // the page lets go of the mouse; FLICK's settings open over the item list
+					FUCK::SetMenuOpen(true);
+				} else {
+					std::string_view menu;
+					if (which == "map") {
+						menu = RE::MapMenu::MENU_NAME;
+					} else if (which == "skills") {
+						menu = RE::StatsMenu::MENU_NAME;
+					} else if (which == "magic") {
+						menu = RE::MagicMenu::MENU_NAME;
+					} else if (which == "journal") {
+						menu = RE::JournalMenu::MENU_NAME;
+					}
+					if (menu.empty()) {
+						SetError(fmt::format("no menu called {}", which));
+						return;
+					}
+					// the inventory closes first, as the game's own tween menu does
+					CloseInventory();
+					if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+						queue->AddMessage(menu, RE::UI_MESSAGE_TYPE::kShow, nullptr);
+					}
+				}
 			} else if (verb == "ready") {
 				g_lastState.clear();  // send it all again
 			}
@@ -340,6 +399,12 @@ namespace ECM::Page
 		std::uint32_t flags = ML::kUIModeFlagNone;
 		if (g_api->hostVersionNumber >= 10800) {
 			flags |= ML::kUIModeFlagPassPolledKeys;  // the toggle key and FLICK still read the keyboard
+		}
+		if (auto* player = RE::PlayerCharacter::GetSingleton()) {
+			// unverified which the game's own number is: compare with the item list's
+			const auto* avo = player->AsActorValueOwner();
+			logger::info("[Page] armour rating shown {:.1f} (damage resist {:.1f})", player->CalcArmorRating(),
+				avo ? avo->GetActorValue(RE::ActorValue::kDamageResist) : 0.0f);
 		}
 		const auto result = g_api->RequestUIMode(g_view, flags);
 		logger::info("[Page] opened, UI mode asked for: {}", std::to_underlying(result));

@@ -32,6 +32,9 @@ namespace ECM
 
 		// SkyUI's lists, then the game's own, then the engine's item list clip as a last resort
 		constexpr std::array<const char*, 2> LIST_PATHS{ "_root.Menu_mc.inventoryLists", "_root.Menu_mc.InventoryLists_mc" };
+
+		// SkyUI's bottom bar, then the game's own
+		constexpr std::array<const char*, 2> BAR_PATHS{ "_root.Menu_mc.bottomBar", "_root.Menu_mc.BottomBar_mc" };
 	}
 
 	void CharacterScreen::Install()
@@ -63,6 +66,7 @@ namespace ECM
 	void CharacterScreen::OnOpen()
 	{
 		listHidden        = false;
+		barHidden         = false;
 		itemDisplayHidden = false;
 		loggedListMissing = false;
 		showing           = Settings::values.openOnCharacter;
@@ -85,6 +89,7 @@ namespace ECM
 		CameraOverride::GetSingleton()->Reset();
 		SetItemDisplayHidden(false);
 		listHidden = false;  // the menu and its movie are gone
+		barHidden  = false;
 
 		if (settingsDirty) {
 			settingsDirty = false;
@@ -151,6 +156,9 @@ namespace ECM
 		if (active || listHidden) {
 			SetListHidden(a_menu, active);
 		}
+		if (active || barHidden) {
+			SetBottomBarHidden(a_menu, active);
+		}
 		if (active != itemDisplayHidden) {
 			SetItemDisplayHidden(active);
 		}
@@ -205,6 +213,27 @@ namespace ECM
 		if (listHidden != a_hidden) {
 			listHidden = a_hidden;
 			logger::info("Item list {} ({})", a_hidden ? "hidden" : "shown", found);
+		}
+	}
+
+	void CharacterScreen::SetBottomBarHidden(RE::InventoryMenu* a_menu, bool a_hidden)
+	{
+		auto* movie = a_menu->uiMovie.get();
+		if (!movie) {
+			return;
+		}
+		const char* found = nullptr;
+		for (const char* path : BAR_PATHS) {
+			RE::GFxValue clip;
+			if (movie->GetVariable(&clip, path) && clip.IsDisplayObject()) {
+				clip.SetMember("_visible", RE::GFxValue(!a_hidden));
+				found = path;
+				break;
+			}
+		}
+		if (barHidden != a_hidden) {
+			barHidden = a_hidden;
+			logger::info("Bottom bar {} ({})", a_hidden ? "hidden" : "shown", found ? found : "not found");
 		}
 	}
 
