@@ -31,6 +31,11 @@ namespace ECM::Page
 	// main thread
 	void Open();
 	void Close();
+
+	// the inventory menu opening and closing (CharacterScreen's menu events). closing finishes what the page asked for:
+	// UI mode released, and a tab's menu (map, skills, magic, journal) opened once nothing of ours is in its way
+	void OnInventoryOpened();
+	void OnInventoryClosed();
 	void Tick();  // sends the state when it changed
 
 	struct Status

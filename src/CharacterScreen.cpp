@@ -71,6 +71,7 @@ namespace ECM
 		loggedListMissing = false;
 		showing           = Settings::values.openOnCharacter;
 		inventoryOpen     = true;
+		Page::OnInventoryOpened();
 		IconPack::Rescan();  // new pictures show without a restart
 		Equipment::RequestScan();
 		Equipment::Refresh();
@@ -85,7 +86,7 @@ namespace ECM
 	void CharacterScreen::OnClose()
 	{
 		inventoryOpen = false;
-		Page::Close();
+		Page::OnInventoryClosed();
 		CameraOverride::GetSingleton()->Reset();
 		SetItemDisplayHidden(false);
 		listHidden = false;  // the menu and its movie are gone

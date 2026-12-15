@@ -33,6 +33,12 @@ namespace ECM::Page
 		std::atomic_bool g_domReady{ false };
 		std::atomic_bool g_uiMode{ false };
 
+		// closing the inventory from the page (Escape, Tab, a tab to another menu). main thread
+		bool        g_closing       = false;  // asked; the page isn't opened again meanwhile, so UI mode isn't asked for again
+		int         g_closeFrames   = -1;     // frames since asked, while the inventory is still open
+		bool        g_inventoryGone = true;   // the inventory has closed
+		std::string g_pendingMenu;            // a menu to open once the inventory has closed and UI mode is released
+
 		std::mutex  g_statusLock;
 		std::string g_host = "not looked for yet";
 		std::string g_lastError;
@@ -66,6 +72,30 @@ namespace ECM::Page
 		{
 			if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
 				queue->AddMessage(RE::InventoryMenu::MENU_NAME, RE::UI_MESSAGE_TYPE::kHide, nullptr);
+			}
+		}
+
+		// closes the inventory, then (a_then) opens another menu. the page stays shut meanwhile
+		void RequestCloseInventory(std::string_view a_then)
+		{
+			g_closing     = true;
+			g_closeFrames = 0;
+			g_pendingMenu = a_then;
+			logger::info("[Page] closing the inventory{}", a_then.empty() ? "" : fmt::format(", then opening {}", a_then));
+			CloseInventory();
+		}
+
+		// the menu a tab asked for, once nothing of ours is in its way: the inventory gone and our UI mode released, so it
+		// opens as if from the game (opening the journal while the inventory was still closing left it empty and stuck)
+		void TryOpenPending()
+		{
+			if (g_pendingMenu.empty() || !g_inventoryGone || g_uiMode.load()) {
+				return;
+			}
+			const std::string menu = std::exchange(g_pendingMenu, {});
+			if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
+				queue->AddMessage(menu, RE::UI_MESSAGE_TYPE::kShow, nullptr);
+				logger::info("[Page] opening {}", menu);
 			}
 		}
 
@@ -221,7 +251,7 @@ namespace ECM::Page
 					screen->Zoom(direction > 0 ? 1 : -1);
 				}
 			} else if (verb == "close") {
-				CloseInventory();
+				RequestCloseInventory({});  // Escape (the page has it) or Tab
 			} else if (verb == "menu") {
 				// the header's tabs
 				std::string which;
@@ -246,11 +276,8 @@ namespace ECM::Page
 						SetError(fmt::format("no menu called {}", which));
 						return;
 					}
-					// the inventory closes first, as the game's own tween menu does
-					CloseInventory();
-					if (auto* queue = RE::UIMessageQueue::GetSingleton()) {
-						queue->AddMessage(menu, RE::UI_MESSAGE_TYPE::kShow, nullptr);
-					}
+					// the inventory closes first; the menu opens when it's gone (TryOpenPending)
+					RequestCloseInventory(menu);
 				}
 			} else if (verb == "ready") {
 				g_lastState.clear();  // send it all again
@@ -290,6 +317,14 @@ namespace ECM::Page
 				break;
 			case ML::Event::UIModeEntered:
 				g_uiMode = true;
+				if (!g_open.load()) {
+					// granted after the page closed (the request was already on its way): an invisible page holding the
+					// input is what left the game stuck until a second Escape. hand it straight back
+					logger::info("[Page] UI mode came after the page closed: released");
+					g_releasing = true;
+					g_api->ReleaseUIMode(g_mod);
+					break;
+				}
 				logger::info("[Page] has the mouse and keys");
 				break;
 			case ML::Event::UIModeRefused:
@@ -299,15 +334,18 @@ namespace ECM::Page
 			case ML::Event::UIModeExited:
 				g_uiMode = false;
 				if (g_releasing.exchange(false)) {
-					break;  // ours
+					TryOpenPending();  // ours: a tab's menu may be waiting for it
+					break;
 				}
 				if (g_open.load()) {
-					// Escape, or something else took the input: close the inventory as Escape would
+					// Escape on a host that didn't let the page take it, or something else took the input: close the
+					// inventory as Escape would. the page isn't opened again meanwhile
 					logger::info("[Page] left UI mode (Escape?), closing the inventory");
 					g_open = false;
 					g_api->ShowView(g_view, false);
-					CloseInventory();
+					RequestCloseInventory({});
 				}
+				TryOpenPending();
 				break;
 			case ML::Event::ConsoleMessage:
 				if (a_event->x >= 1) {
@@ -393,9 +431,10 @@ namespace ECM::Page
 
 	void Open()
 	{
-		if (!Available() || g_open.exchange(true)) {
-			return;
+		if (!Available() || g_closing || g_open.load()) {
+			return;  // closing the inventory: asking for UI mode now would hold the input after it's gone
 		}
+		g_open = true;
 		g_lastState.clear();
 		Tick();  // the page has its state before it shows
 		g_api->ShowView(g_view, true);
@@ -414,6 +453,12 @@ namespace ECM::Page
 		if (result != ML::Result::Ok) {
 			SetError(fmt::format("Magelight didn't give the page the mouse ({}): {}", std::to_underlying(result), LastError()));
 		}
+		// Escape goes to the page as a key, and the page closes the inventory (app.js), instead of Magelight leaving UI mode
+		// on its own while the inventory stays open
+		if (g_api->hostVersionNumber >= 2800 && g_api->SetEscapeCapture) {
+			const auto capture = g_api->SetEscapeCapture(g_view, true);
+			logger::info("[Page] Escape goes to the page: {}", capture == ML::Result::Ok ? "yes" : "no");
+		}
 	}
 
 	void Close()
@@ -431,10 +476,41 @@ namespace ECM::Page
 		}
 		g_api->ShowView(g_view, false);
 		logger::info("[Page] closed");
+		TryOpenPending();
+	}
+
+	void OnInventoryOpened()
+	{
+		g_inventoryGone = false;
+		g_closing       = false;
+		g_closeFrames   = -1;
+		g_pendingMenu.clear();
+	}
+
+	void OnInventoryClosed()
+	{
+		g_inventoryGone = true;
+		g_closing       = false;
+		g_closeFrames   = -1;
+		Close();
+		TryOpenPending();
 	}
 
 	void Tick()
 	{
+		// the inventory hasn't closed yet: ask again, and in the end give the page back rather than leave nothing on screen
+		if (g_closing && g_closeFrames >= 0) {
+			++g_closeFrames;
+			if (g_closeFrames == 30 || g_closeFrames == 90) {
+				logger::warn("[Page] the inventory is still open {} frames after closing it: asking again", g_closeFrames);
+				CloseInventory();
+			} else if (g_closeFrames >= 180) {
+				SetError("the inventory didn't close when asked; the page is back");
+				g_closing     = false;
+				g_closeFrames = -1;
+				g_pendingMenu.clear();
+			}
+		}
 		if (!Available() || !g_open.load()) {
 			return;
 		}

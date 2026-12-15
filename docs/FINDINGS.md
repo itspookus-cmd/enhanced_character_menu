@@ -6,6 +6,27 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-16: Owner's notes on the rarity build (in game)
+
+- Pictures too small, weapons hard to see (verified). The pack's art filled about 77% of its square;
+  long weapons, upright and whole, were thin lines. tools/northglass.py now trims armour, clothing and
+  jewellery to their art with a 5% margin, and turns weapons onto the diagonal, tip or head to the top
+  right (the packs draw weapons head up), zoomed on that end: dagger 90% of its length, sword 74%,
+  greatsword 66%, war axe 62%, mace 60%, battleaxe and warhammer 56%, staff 50%; the grip runs off the
+  bottom left. Bows whole on the diagonal; arrows (quivers) just trimmed. Checked every weapon on a
+  contact sheet. The pack is about 30 MB now.
+- A "white header" on a right-hand grid tile (verified): the equipped item's white top bar. Removed.
+- Escape left nothing on screen and no control until a second Escape (verified). Magelight left UI
+  mode on Escape; the next frame the plugin, seeing the inventory still open, asked for UI mode again;
+  that was granted after the inventory had closed, so an invisible page held the input. Now: the page
+  takes Escape (SetEscapeCapture) and closes the inventory itself; while the inventory is closing the
+  page isn't reopened; UI mode granted to a closed page is released at once; if the inventory hasn't
+  closed after 30 and 90 frames it's asked again, and after 180 the page comes back. Unverified.
+- Journal tab: the journal opened empty and nothing but the console worked (verified). It was shown
+  in the same pass as the inventory's close, while our UI mode was still held. Now a tab's menu opens
+  only once the inventory has closed and our UI mode is released, as the game's own Journal key
+  would. Unverified.
+
 ## 2026-12-16: Rarity guide, frame design and the Northglass icon pack (unverified in game)
 
 The owner sent a rarity guide (`docs/Skyrim-Rarity-Guide.txt`), a frame design (white edge, dark inset,
@@ -15,7 +36,7 @@ rarity colour behind transparent art, star upper left, numeral lower right) and 
   Weapon Icons weapons with a flat, slightly noisy tier background baked in. Took the background out:
   background-coloured regions of 40+ pixels (so a bow's inside clears too), and a 2-pixel edge band
   un-mixed from the old colour. Checked on all six colours, grey steel on grey included. Shipped at
-  256 px (about 22 MB); 192 px was smaller but soft on 4K boxes.
+  256 px (about 22 MB then, 30 MB once laid out to fill the frame); 192 px was smaller but soft on 4K boxes.
 - Rarity follows the guide's order. Its material list leaves some base-game materials out; placed
   by stats: scaled and falmer Rare, wood and forsworn Common. DLC materials other than dragonbone
   (stalhrim, Nordic carved, chitin, bonemold, Dawnguard, vampire) aren't in the guide or the pack, so

@@ -624,7 +624,7 @@
 		card.style.top = y + "px";
 	}
 
-	// ---- keys: E equips, F favourites, R holds the card, Tab closes (Esc closes through Magelight)
+	// ---- keys: E equips, F favourites, R holds the card, Tab and Escape close
 
 	function hoveredTarget() {
 		if (!hovered || !state) return null;
@@ -662,7 +662,8 @@
 	window.addEventListener("keydown", (ev) => {
 		if (ev.repeat) return;
 		const key = ev.key.toLowerCase();
-		if (key === "tab") {
+		if (key === "tab" || key === "escape") {
+			// the page has Escape (the plugin asks Magelight for it) and closes the inventory, as the game would
 			ev.preventDefault();
 			send("close");
 		} else if (key === "e") {

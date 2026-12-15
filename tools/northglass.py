@@ -5,7 +5,11 @@ Usage: python3 -I northglass.py <unzipped Northglass folder> <output icons folde
 - New illustrations: the pack's transparent artwork (Transparent/), one file per distinct picture.
 - Weapons from the earlier supplied pack: their flat tier-coloured background is taken out, so the mod's rarity
   colour can sit behind them as the frame design asks. Antialiased edges are un-mixed from the old background.
-- Every picture is scaled to <size> square, keeping its transparency (scaled premultiplied, so edges don't darken).
+- Laid out to fill the frame (the owner's notes on the first in-game look: pictures too small, weapons hard to see):
+  armour, clothing and jewellery are trimmed to their artwork and fitted with a small margin; weapons are turned onto the
+  diagonal with the tip or head in the top-right corner, and zoomed on that end (the blade, the axe or mace head, the
+  staff's head) so the grip runs off the bottom-left edge. Bows are shown whole on the diagonal; arrows just trimmed.
+- Every picture is <size> square, keeping its transparency (scaled premultiplied, so edges don't darken).
 - index.csv lists every item name the pack names, its picture, and the pack's tier for it (the mod uses that tier
   only for items its rarity rules can't place by material, such as clothing and jewellery).
 """
@@ -61,11 +65,91 @@ def unbake(path):
     return Image.fromarray(out, "RGBA")
 
 
-def scaled(img):
-    img = img.convert("RGBA")
-    if img.size == (SIZE, SIZE):
-        return img
-    return img.convert("RGBa").resize((SIZE, SIZE), Image.LANCZOS).convert("RGBA")
+MARGIN = 0.05  # of the square, kept clear round the artwork
+MAX_ZOOM = 2.4  # a weapon's head is shown at most this much bigger than its source pixels
+
+# how much of a weapon, from its tip or head down, fills the frame
+HIGHLIGHT = {
+    "Dagger": 0.9, "Sword": 0.74, "Greatsword": 0.66, "War Axe": 0.62, "Battleaxe": 0.56, "Mace": 0.6,
+    "Warhammer": 0.56, "Staff": 0.5, "Bow": 1.0,
+}
+
+
+def premul(img):
+    return img.convert("RGBA").convert("RGBa")
+
+
+def place(img, box, scale, offset):
+    """img (premultiplied) cropped to box, scaled, pasted at offset on a transparent square."""
+    crop = img.crop(box)
+    w = max(1, round(crop.width * scale))
+    h = max(1, round(crop.height * scale))
+    crop = crop.resize((w, h), Image.LANCZOS)
+    canvas = Image.new("RGBa", (SIZE, SIZE), (0, 0, 0, 0))
+    canvas.paste(crop, (round(offset[0]), round(offset[1])))
+    return canvas.convert("RGBA")
+
+
+def alpha_box(img, threshold=8):
+    a = np.asarray(img)[..., 3]
+    ys, xs = np.nonzero(a > threshold)
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def fit(img):
+    """Trimmed to its artwork and centred, as large as the margin allows."""
+    img = premul(img)
+    x0, y0, x1, y1 = alpha_box(img)
+    room = SIZE * (1 - 2 * MARGIN)
+    scale = room / max(x1 - x0, y1 - y0)
+    w, h = (x1 - x0) * scale, (y1 - y0) * scale
+    return place(img, (x0, y0, x1, y1), scale, ((SIZE - w) / 2, (SIZE - h) / 2))
+
+
+def diagonal(img, kind):
+    """A weapon on the diagonal, tip or head to the top right, zoomed on that end."""
+    img = premul(img)
+    a = np.asarray(img)[..., 3].astype(np.float32)
+    ys, xs = np.nonzero(a > 128)
+    if len(xs) < 20:
+        return fit(img)
+    c = np.array([xs.mean(), ys.mean()])
+    cov = np.cov(np.vstack([xs - c[0], ys - c[1]]))
+    axis = np.linalg.eigh(cov)[1][:, 1]
+    t = (xs - c[0]) * axis[0] + (ys - c[1]) * axis[1]
+    ends = [c + t.min() * axis, c + t.max() * axis]
+    # the tip or head is the upper end: the packs draw weapons head up (upright, or leaning to a top corner)
+    head, tail = (ends[0], ends[1]) if ends[0][1] < ends[1][1] else (ends[1], ends[0])
+    d = head - tail
+    angle = np.degrees(np.arctan2(d[1], d[0]))  # image coordinates, y down
+    turned = img.rotate(angle + 45.0, resample=Image.BICUBIC, expand=True)  # counter-clockwise on screen
+
+    ta = np.asarray(turned)[..., 3]
+    ys, xs = np.nonzero(ta > 8)
+    u = np.array([1.0, -1.0]) / np.sqrt(2.0)  # toward the top right
+    proj = xs * u[0] + ys * u[1]
+    keep = proj >= proj.max() - HIGHLIGHT.get(kind, 0.7) * (proj.max() - proj.min())
+    x0, y0, x1, y1 = xs[keep].min(), ys[keep].min(), xs[keep].max() + 1, ys[keep].max() + 1
+    room = SIZE * (1 - 2 * MARGIN)
+    scale = min(room / max(x1 - x0, y1 - y0), MAX_ZOOM * SIZE / 300.0)
+    # the highlighted end's box against the top-right margin; the rest of the weapon runs off the bottom left
+    right, top = SIZE * (1 - MARGIN), SIZE * MARGIN
+    w, h = (x1 - x0) * scale, (y1 - y0) * scale
+    if w < room:  # narrower than the frame: centred on the diagonal instead of pinned right
+        right -= (room - w) / 2
+    if h < room:
+        top += (room - h) / 2
+    ox, oy = right - (x1 - x0) * scale - x0 * scale, top - y0 * scale
+    full = turned.resize((max(1, round(turned.width * scale)), max(1, round(turned.height * scale))), Image.LANCZOS)
+    canvas = Image.new("RGBa", (SIZE, SIZE), (0, 0, 0, 0))
+    canvas.paste(full, (round(ox), round(oy)))
+    return canvas.convert("RGBA")
+
+
+def laid_out(img, row):
+    if row["category"] == "Weapons" and row["type"] in HIGHLIGHT:
+        return diagonal(img, row["type"])
+    return fit(img)
 
 
 def main():
@@ -93,7 +177,7 @@ def main():
                 rel = os.path.join(folder, f"{stem}_{n}.png")
                 n += 1
             os.makedirs(os.path.join(OUT, folder), exist_ok=True)
-            scaled(art).save(os.path.join(OUT, rel), optimize=True)
+            laid_out(art, row).save(os.path.join(OUT, rel), optimize=True)
             by_image[image] = rel
         index.append((row["name"], by_image[image].replace(os.sep, "/"), row["tier"], row["category"], row["type"]))
 

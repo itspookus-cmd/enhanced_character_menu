@@ -73,7 +73,8 @@ then quality VI to unimproved, then by name.
 Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. The mod ships the owner's
 *Northglass* pack: 659 base-game weapons, armour, clothing and jewellery (434 pictures, transparent,
 256 px). Its weapons from the earlier *Skyrim Weapon Icons* pack had their flat tier backgrounds
-taken out so the rarity colour shows behind them (`tools/northglass.py`). An item gets the picture
+taken out so the rarity colour shows behind them. Armour and jewellery are trimmed to fill the frame;
+weapons sit on the diagonal, tip or head to the top right, zoomed on that end (`tools/northglass.py`). An item gets the picture
 its name has in `icons/Northglass/index.csv`, or a file named after it (`Daedric_Sword.png`, in any
 folder), or `icons/<plugin>/<form ID>.png`, or `icons/types/<type>.png`. Items without one show their
 name. See `icons/README.txt`; in game, *Item pictures > Write the icon list* writes `icon-list.csv`:
