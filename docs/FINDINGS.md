@@ -6,6 +6,23 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-15: First in-game look at the mockup screen (verified), and the owner's changes
+
+The owner tried iteration 5's build in-game and liked it. Their notes, and what changed:
+
+- The gold corners went back to the last clicked box when the cursor left a box. Now they stay on the
+  box last hovered (the right hand's until the cursor first goes over a box).
+- Menu Studio draws its own settings button in the screen's top-right corner, over our gear (verified).
+  The header now keeps its right end clear: the gear and tabs sit about 110 stage units further in.
+  Unverified that this clears Menu Studio's buttons at every resolution.
+- The name and emblem were a little too big: emblem 50 to 40 units, name 25 to 20.
+- The left column is now power, right hand, left hand, then three empty boxes with no function, their
+  use to be decided. So the power is a square box like the rest, and the bow, ammo and dagger boxes are
+  gone, with their quick-swap memory and co-save record (an old save's `ECMN` record is just ignored).
+  Settings version 3 resets the per-box nudges once, as the left boxes changed meaning.
+- The owner liked the empty amulet and ring glyphs. Head, chest, hands and feet were redrawn in the same
+  style (outline plus a small gem): a horned Nord helm, a cuirass with pauldrons, a gauntlet, a boot.
+
 ## 2026-12-15: The owner's mockup as the character screen (unverified)
 
 The owner sent the look they want: a dark Nordic header (emblem, name, race and level, XP bar,

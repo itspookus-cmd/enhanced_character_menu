@@ -17,8 +17,8 @@
 
 	const STAGE_HEIGHT = 720;
 	const CLOSE_DELAY = 350; // ms the grid stays after the cursor leaves it and its box
-	const POWER_BOX = 0; // the diamond. powers and shouts can't be taken off, only swapped
-	const DEFAULT_PICK = 1; // the right hand's box is picked while the cursor is elsewhere, as in the mockup
+	const POWER_BOX = 0; // powers and shouts can't be taken off, only swapped
+	const DEFAULT_PICK = 1; // the right hand's box is picked until the cursor first goes over a box
 
 	const $ = (sel, root) => (root || document).querySelector(sel);
 	const el = (tag, cls, text) => {
@@ -33,14 +33,15 @@
 	const GLYPHS = {
 		"Power": svg('<path d="M12 2.5c1.6 4.4 6.5 6 6.5 11.3a6.5 6.5 0 0 1-13 0c0-3.4 2.4-5.4 3.4-8 .9 2.2 1.8 3.4 3.1 3.6.2-2.1-.2-4.6 0-6.9z"/>'),
 		"Right Hand": svg('<path d="M20 4 9.8 14.2M7.2 11.6l5.2 5.2M8.4 15.6 4 20"/><path d="M20 4l-.6 3.4L10.6 16"/>'),
-		"Bow": svg('<path d="M6 3c10.5 3 10.5 15 0 18"/><path d="M6 3v18" stroke-width="1"/><path d="M3 12h15m0 0-3-2.5M18 12l-3 2.5"/>'),
-		"Ammo": svg('<path d="M5 19 18 6m0 0-4.6.4M18 6l-.4 4.6M5 19l-.6-2.8M5 19l2.8.6"/><path d="M9 21 20 10m0 0-3.6.3M20 10l-.3 3.6" opacity=".7"/>'),
-		"Dagger": svg('<path d="M18.5 4 12 13.2l-1.2-1.2L18.5 4z"/><path d="M8.6 12.2l3.2 3.2M10.2 13.8 5 19"/>'),
 		"Left Hand": svg('<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5 5.6 5.6 0 1 1-5.6-5.6 2.8 2.8 0 1 0 2.8 2.8"/>'),
-		"Head": svg('<path d="M4.5 16C4.5 8.6 8 4.5 12 4.5s7.5 4.1 7.5 11.5V19h-4.6v-5.2H9.1V19H4.5z"/><path d="M12 4.5v9.3"/>'),
-		"Chest": svg('<path d="M8.4 3.5 4.5 6.3v5.9h2.8V20.5h9.4v-8.3h2.8V6.3l-3.9-2.8c-.9 1.9-6.3 1.9-7.2 0z"/><path d="M12 7.5v13"/>'),
-		"Hands": svg('<path d="M8 20.5v-7.2L6 10.6V6.2a1 1 0 0 1 2 0v3.3V4.4a1 1 0 0 1 2 0v5V3.6a1 1 0 0 1 2 0v5.8V4.6a1 1 0 0 1 2 0v5.9l1.6-1.8a1.1 1.1 0 0 1 1.6 1.5L15.8 14v6.5z"/>'),
-		"Feet": svg('<path d="M8 3.5h6V14l5.3 2.1c.8.3 1.2 1 1.2 1.8v2.6h-14V14L8 12z"/><path d="M6.5 17.5h14"/>'),
+		// a horned Nord helm: dome, curled horns, brow band and nose guard, a small gem on the forehead
+		"Head": svg('<path d="M6.8 19.5v-6.3C6.8 9 9.1 6.4 12 6.4s5.2 2.6 5.2 6.8v6.3l-2.6 1v-5.6H9.4v5.6z"/><path d="M9.4 14.9h5.2M12 14.9v4.4"/><path d="M7.1 10.8C4.3 10.6 2.6 8.3 2.7 4.3c1 2.2 2.6 3.3 5.4 3.6M16.9 10.8c2.8-.2 4.5-2.5 4.4-6.5-1 2.2-2.6 3.3-5.4 3.6"/><path d="M12 8.2l1 1.3-1 1.3-1-1.3z"/>'),
+		// a cuirass: tapered breastplate, rounded pauldrons, a belt, a gem on the chest
+		"Chest": svg('<path d="M8.2 5.2c.9 1.7 6.7 1.7 7.6 0l1.6 5-1 8.8c-2.8 1.4-6 1.4-8.8 0l-1-8.8z"/><path d="M8.2 5.2C6 5 3.8 6.2 3.4 8.8l3.2 1.4M15.8 5.2c2.2-.2 4.4 1 4.8 3.6l-3.2 1.4"/><path d="M7.5 16h9"/><path d="M12 9.4l1.2 1.6-1.2 1.6-1.2-1.6z"/>'),
+		// a gauntlet: cuff, four plated fingers and the thumb, a gem on the back of the hand
+		"Hands": svg('<path d="M7.4 20.6h9v-3.3h-9z"/><path d="M7.6 17.3V6.4c0-1.3 2.2-1.3 2.2 0v-.8c0-1.3 2.2-1.3 2.2 0v.8c0-1.3 2.2-1.3 2.2 0v2c0-1.3 2-1.3 2 0v5.2c0 1.4-.3 2.7-.8 3.7"/><path d="M7.6 12.4c-1.2-1-2.8-.9-3 .2 1 1.3 2 2.7 3 4.7"/><path d="M9.8 6.4v2.2M12 5.6v2.6M14.2 6.4v2.2"/><path d="M11.9 11.6l1 1.3-1 1.3-1-1.3z"/>'),
+		// a boot: shaft with a cuff, foot and sole, a gem on the shaft
+		"Feet": svg('<path d="M8.4 3.6h6.2v9.6l4.6 2.1c.9.4 1.4 1.2 1.4 2.1v2.3H6.8v-6.2l1.6-1.8z"/><path d="M8.4 6.4h6.2M6.8 17.6h13.8"/><path d="M11.5 8.3l1 1.3-1 1.3-1-1.3z"/>'),
 		"Amulet": svg('<path d="M5 3c1 6 4 9.5 7 10.5 3-1 6-4.5 7-10.5"/><path d="M12 13.5 15.2 17 12 21l-3.2-4z"/>'),
 		"Ring": svg('<circle cx="12" cy="14.5" r="6"/><path d="M9.3 6.4 12 3.5l2.7 2.9L12 8.8z"/>'),
 	};
@@ -56,10 +57,11 @@
 	const banner = $("#banner");
 
 	let state = null;
-	const tiles = []; // one per box: { tile, label, halo }
+	const tiles = []; // one per box: { tile, label }
 	let openBox = -1; // the box whose grid shows
 	let gridScroll = 0; // rows scrolled
 	let overBox = -1; // the box under the cursor
+	let lastPick = DEFAULT_PICK; // the box last hovered: the gold corners stay on it after the cursor leaves
 	let overGrid = false;
 	let closeTimer = 0;
 	let hovered = null; // what E, F and R act on: { box, item } (item: a grid cell's, or null for the box's own)
@@ -87,7 +89,7 @@
 		return left ? Math.max(L.leftX, -most) : Math.min(L.rightX, most);
 	}
 
-	// a box's square on screen. the power's square is the diamond's before it's turned
+	// a box's square on screen
 	function boxRect(index) {
 		const L = state.layout;
 		const b = state.boxes[index];
@@ -98,11 +100,6 @@
 		const off = (L.offsets && L.offsets[index]) || [0, 0];
 		const cx = window.innerWidth / 2 + (columnX(b.left) + off[0]) * s;
 		const top = window.innerHeight / 2 - column / 2 + (L.columnY + off[1]) * s + b.row * (size + gap);
-		if (index === POWER_BOX) {
-			// bigger than a box and raised a little, as in the mockup: its points reach past the row
-			const side = size * 0.96;
-			return { left: cx - side / 2, top: top + (size - side) / 2 - 10 * s, width: side, height: side };
-		}
 		return { left: cx - size / 2, top: top, width: size, height: size };
 	}
 
@@ -131,7 +128,7 @@
 
 	function fillTile(tile, item, opts) {
 		tile.textContent = "";
-		tile.className = "tile" + (opts.diamond ? " diamond" : "");
+		tile.className = "tile";
 		if (opts.unavailable) tile.classList.add("unavailable");
 		if (!item) {
 			if (opts.glyph) tile.insertAdjacentHTML("beforeend", `<div class="glyph">${opts.glyph}</div>`);
@@ -153,8 +150,6 @@
 		if (opts.kind) tile.appendChild(el("div", "kind", opts.kind));
 		if (opts.count > 1) tile.appendChild(el("div", "count", String(opts.count)));
 		if (opts.favorite) tile.insertAdjacentHTML("beforeend", `<div class="fav">${STAR}</div>`);
-		if (opts.held) tile.appendChild(el("div", "held"));
-		if (opts.stowed) tile.classList.add("stowed");
 		if (opts.equipped) tile.classList.add("equipped");
 	}
 
@@ -197,10 +192,13 @@
 			const tile = el("div", "tile");
 			const label = el("div", "label " + (box.left ? "left" : "right"));
 			label.append(el("div", "item"), el("div", "slot"), el("div", "more"));
-			let halo = null;
-			if (i === POWER_BOX) {
-				halo = el("div", "halo");
-				boxesRoot.appendChild(halo);
+			if (box.spare) {
+				// empty and inert for now
+				tile.classList.add("spare");
+				label.classList.add("hidden");
+				boxesRoot.append(label, tile);
+				tiles.push({ tile, label });
+				return;
 			}
 			tile.addEventListener("mouseenter", () => onBoxEnter(i));
 			tile.addEventListener("mouseleave", () => {
@@ -215,7 +213,7 @@
 			});
 			tile.addEventListener("contextmenu", (ev) => ev.preventDefault());
 			boxesRoot.append(label, tile);
-			tiles.push({ tile, label, halo });
+			tiles.push({ tile, label });
 		});
 	}
 
@@ -230,27 +228,21 @@
 			const t = tiles[i];
 			const r = boxRect(i);
 			place(t.tile, r);
+			if (box.spare) {
+				t.tile.className = "tile spare";
+				t.tile.textContent = "";
+				return;
+			}
 			const item = box.available ? equippedItem(box) : null;
 			fillTile(t.tile, item, {
 				glyph: GLYPHS[box.label] || "",
-				diamond: i === POWER_BOX,
 				unavailable: !box.available,
 				favorite: item && item.favorite,
-				count: box.label === "Ammo" ? box.count : 0,
-				held: box.quick && item && box.inHand,
-				stowed: box.quick && item && !box.inHand,
 			});
 			if (openBox === i) t.tile.classList.add("open");
 
-			if (t.halo) {
-				const d = L.boxSize * s * 1.86;
-				place(t.halo, { left: r.left + r.width / 2 - d / 2, top: r.top + r.height / 2 - d / 2, width: d, height: d });
-			}
-
 			// the slot's name outside the column, centred on its box
-			// the power has no label of its own, only its name while it's picked
-			const showLabel = L.showLabels && (i !== POWER_BOX || pickedBox() === POWER_BOX);
-			t.label.classList.toggle("hidden", !showLabel);
+			t.label.classList.toggle("hidden", !L.showLabels);
 			$(".item", t.label).textContent = box.name || "";
 			$(".slot", t.label).textContent = box.available ? box.label : box.note || box.label;
 			const n = box.available ? othersCount(box) : 0;
@@ -259,10 +251,9 @@
 			more.classList.toggle("hidden", !L.showCounts || n === 0);
 			t.label.style.top = r.top + "px";
 			t.label.style.height = r.height + "px";
-			const reach = i === POWER_BOX ? r.width * 0.21 : 0; // the turned diamond's points
 			if (box.left) {
 				t.label.style.left = "";
-				t.label.style.right = window.innerWidth - r.left + 16 * s + reach + "px";
+				t.label.style.right = window.innerWidth - r.left + 16 * s + "px";
 			} else {
 				t.label.style.right = "";
 				t.label.style.left = r.left + r.width + 16 * s + "px";
@@ -272,21 +263,18 @@
 		renderSurround();
 	}
 
-	// the picked box: the one under the cursor or whose grid shows, else the right hand. gold corners and its item's name
+	// the picked box: the one under the cursor, else the one last hovered (the right hand at first). it gets the gold
+	// corners, and its item's name over the slot name
 	function pickedBox() {
 		if (overBox >= 0) return overBox;
-		if (openBox >= 0) return openBox;
-		return state && state.boxes[DEFAULT_PICK] && state.boxes[DEFAULT_PICK].name ? DEFAULT_PICK : -1;
+		return state && state.boxes[lastPick] ? lastPick : -1;
 	}
 
 	function renderPick() {
 		if (!state) return;
 		const p = pickedBox();
-		tiles.forEach((t, i) => {
-			t.label.classList.toggle("picked", i === p && !!state.boxes[i].name);
-			if (i === POWER_BOX) t.label.classList.toggle("hidden", !state.layout.showLabels || p !== POWER_BOX);
-		});
-		if (p < 0 || p === POWER_BOX) {
+		tiles.forEach((t, i) => t.label.classList.toggle("picked", i === p && !!state.boxes[i].name));
+		if (p < 0) {
 			focus.classList.add("hidden");
 			return;
 		}
@@ -336,14 +324,12 @@
 	// ---- what the boxes do
 
 	function boxHint(i) {
-		const box = state.boxes[i];
-		if (i === POWER_BOX) return "";
-		if (box.quick) return box.inHand ? "In hand. Right-click to put it away" : "Click or E to take it in hand";
-		return "Right-click to take it off";
+		return i === POWER_BOX ? "" : "Right-click to take it off";
 	}
 
 	function onBoxEnter(i) {
 		overBox = i;
+		lastPick = i;
 		hovered = { box: i, item: null };
 		clearTimeout(closeTimer);
 		openGrid(i);
@@ -356,20 +342,13 @@
 		}
 	}
 
-	// a quick-swap box's weapon is taken in hand by clicking it; any other box just shows its grid
 	function clickBox(i) {
-		const box = state.boxes[i];
-		if (box.quick && box.available && box.name && !box.inHand) {
-			send(`equip ${i} ${box.formID} ${box.listIndex}`);
-		} else {
-			openGrid(i);
-		}
+		openGrid(i);
 	}
 
 	function unequipBox(i) {
 		const box = state.boxes[i];
 		if (i === POWER_BOX || !box.available || !box.name) return;
-		if (box.quick && !box.inHand) return;
 		send(`unequip ${i} ${box.formID} ${box.listIndex}`);
 	}
 
@@ -600,10 +579,7 @@
 	function equipHovered() {
 		const t = hoveredTarget();
 		if (!t) return;
-		const box = state.boxes[t.box];
-		if (t.own) {
-			if (box.quick && !box.inHand) send(`equip ${t.box} ${box.formID} ${box.listIndex}`);
-		} else if (!t.item.equipped) {
+		if (!t.own && !t.item.equipped) {
 			send(`equip ${t.box} ${t.item.formID} ${t.item.listIndex}`);
 		}
 	}

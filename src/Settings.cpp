@@ -6,7 +6,8 @@ namespace ECM::Settings
 	{
 		// 2: twelve boxes in the mockup's layout (power diamond, bow, ammo, dagger; amulet and one ring on the right).
 		// older box positions and per-box nudges were for ten boxes, so they're reset once
-		constexpr int  VERSION = 2;
+		// 3: the left column became power, right hand, left hand and three spare boxes, so per-box nudges reset again
+		constexpr int  VERSION = 3;
 		constexpr auto SECTION = "General";
 		constexpr auto LAYOUT  = "Layout";
 
@@ -98,6 +99,11 @@ namespace ECM::Settings
 			boxOffsets.fill(ImVec2{});
 			migrated = true;
 			logger::info("Settings from version {}: box layout reset for the twelve-box screen", values.version);
+		}
+		if (values.version == 2) {
+			boxOffsets.fill(ImVec2{});
+			migrated = true;
+			logger::info("Settings from version 2: per-box nudges reset for the new left column");
 		}
 		if (values.version != VERSION) {
 			values.version = VERSION;

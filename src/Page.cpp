@@ -133,9 +133,9 @@ namespace ECM::Page
 						Quote(c.icon));
 				}
 				json += fmt::format(
-					R"({}{{"box":{},"label":{},"left":{},"row":{},"quick":{},"inHand":{},"available":{},"note":{},"name":{},"formID":{},"listIndex":{},)"
+					R"({}{{"box":{},"label":{},"left":{},"row":{},"spare":{},"available":{},"note":{},"name":{},"formID":{},"listIndex":{},)"
 					R"("count":{},"tier":{},"icon":{},"items":[{}]}})",
-					i ? "," : "", i, Quote(info.label), info.leftColumn, info.row, Equipment::IsQuickSwap(info.slot), state.inHand, state.available,
+					i ? "," : "", i, Quote(info.label), info.leftColumn, info.row, Equipment::IsSpare(info.slot), state.available,
 					Quote(state.note), Quote(state.name), state.formID, state.listIndex, state.count, state.tier, Quote(state.icon), items);
 			}
 			json += "]}";

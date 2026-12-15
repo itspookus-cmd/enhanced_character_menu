@@ -8,10 +8,10 @@ namespace ECM::Equipment
 	{
 		kPower,
 		kRightHand,
-		kBow,     // quick-swap: the bow or crossbow last used, ready to take in hand
-		kAmmo,
-		kDagger,  // quick-swap: the dagger last used
 		kLeftHand,
+		kSpare1,  // the left column's last three boxes: empty and inert for now, their use not yet decided
+		kSpare2,
+		kSpare3,
 		kHead,
 		kChest,
 		kHands,
@@ -28,14 +28,14 @@ namespace ECM::Equipment
 		int         row;  // 0 at the top of its column
 	};
 
-	// box order: the left column top to bottom, then the right. the power is the diamond above the left column's boxes
+	// box order: the left column top to bottom, then the right
 	inline constexpr std::array<SlotInfo, Settings::BOX_COUNT> SLOTS{ {
 		{ Slot::kPower,     "Power",      true,  0 },
 		{ Slot::kRightHand, "Right Hand", true,  1 },
-		{ Slot::kBow,       "Bow",        true,  2 },
-		{ Slot::kAmmo,      "Ammo",       true,  3 },
-		{ Slot::kDagger,    "Dagger",     true,  4 },
-		{ Slot::kLeftHand,  "Left Hand",  true,  5 },
+		{ Slot::kLeftHand,  "Left Hand",  true,  2 },
+		{ Slot::kSpare1,    "",           true,  3 },
+		{ Slot::kSpare2,    "",           true,  4 },
+		{ Slot::kSpare3,    "",           true,  5 },
 		{ Slot::kHead,      "Head",       false, 0 },
 		{ Slot::kChest,     "Chest",      false, 1 },
 		{ Slot::kHands,     "Hands",      false, 2 },
@@ -46,8 +46,8 @@ namespace ECM::Equipment
 
 	inline constexpr int ROWS = 6;
 
-	// a quick-swap box keeps a weapon that isn't necessarily in hand; clicking it takes that weapon in hand
-	[[nodiscard]] constexpr bool IsQuickSwap(Slot a_slot) { return a_slot == Slot::kBow || a_slot == Slot::kDagger; }
+	// a spare box shows as an empty square and does nothing
+	[[nodiscard]] constexpr bool IsSpare(Slot a_slot) { return a_slot == Slot::kSpare1 || a_slot == Slot::kSpare2 || a_slot == Slot::kSpare3; }
 
 	enum class Kind : std::uint8_t
 	{
@@ -78,7 +78,6 @@ namespace ECM::Equipment
 		std::uint8_t           tier      = 0;      // ItemInfo::Tier of the equipped item
 		std::int32_t           listIndex = -1;     // the equipped copy's extra list, for its card
 		bool                   available = true;   // false for a slot the game doesn't have
-		bool                   inHand    = true;   // a quick-swap box's weapon is held right now
 		std::int32_t           count     = 1;      // how many of it there are, e.g. arrows
 		std::string            note;               // why it's unavailable, or extra detail for the tooltip
 		std::vector<Candidate> candidates;         // everything that can go in this slot, equipped first
@@ -114,7 +113,4 @@ namespace ECM::Equipment
 
 	// carries out the queued requests. main thread only. returns whether anything was done
 	bool ProcessRequests();
-
-	// the quick-swap boxes' weapons are kept in the save (SKSE co-save). at plugin load
-	void RegisterSerialization();
 }

@@ -7,12 +7,12 @@ weight and gold. Six equipment boxes sit on each side:
 
 | Left: weapons & combat | Right: armour & wearables |
 |---|---|
-| Equipped power / shout (the diamond) | Head (helmet, hood, circlet) |
+| Equipped power / shout | Head (helmet, hood, circlet) |
 | Right hand | Chest (cuirass, robes, clothing) |
-| Bow: your last bow or crossbow, click to take it in hand | Hands (gauntlets, gloves) |
-| Ammo: arrows or bolts | Feet (boots, shoes) |
-| Dagger: your last dagger, click to take it in hand | Amulet (amulet, necklace) |
-| Left hand | Ring |
+| Left hand | Hands (gauntlets, gloves) |
+| (spare, for later) | Feet (boots, shoes) |
+| (spare, for later) | Amulet (amulet, necklace) |
+| (spare, for later) | Ring |
 
 Your armour rating, health, magicka and stamina sit beside the right column. Hover a box for
 everything that fits it; click to equip, right-click to take off, E to equip, F to favourite,

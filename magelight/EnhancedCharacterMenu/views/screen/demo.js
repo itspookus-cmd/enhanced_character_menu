@@ -16,9 +16,6 @@
 	// tiers: 0 Common, 1 Uncommon, 2 Rare, 3 Epic, 4 Legendary, 5 Mythic. weapons use the shipped icon pack
 	const P = "icons/Skyrim Weapon Icons/";
 	const dawn = item(15, "Dawnbreaker", 5, P + "1 Mythic/Dawnbreaker.png", { equipped: true, favorite: true });
-	const bow = item(30, "Daedric Bow", 4, P + "2 Legendary/Daedric_Bow.png");
-	const arrows = item(31, "Daedric Arrow", 4, "", { equipped: true, count: 48 });
-	const dagger = item(32, "Dragonbone Dagger", 4, P + "2 Legendary/Dragonbone_Dagger.png");
 	const spark = item(33, "Lightning Bolt", 3, "", { equipped: true, kind: "spell" });
 	const helm = item(3, "Diadem of the Savant", 4, "", { equipped: true });
 	const body = item(4, "Nordic Carved Armor", 0, "", { equipped: true });
@@ -31,7 +28,7 @@
 	const box = (i, label, left, row, eq, items, extra) =>
 		Object.assign(
 			{
-				box: i, label, left, row, quick: false, inHand: true, available: true, note: "",
+				box: i, label, left, row, spare: false, available: true, note: "",
 				name: eq ? eq.name : "", formID: eq ? eq.formID : 0, listIndex: 0, count: eq ? eq.count : 1, tier: eq ? eq.tier : 0,
 				icon: eq ? eq.icon : "", items: items,
 			},
@@ -48,14 +45,13 @@
 			box(0, "Power", true, 0, shout, [shout, item(10, "Fire Breath", 5, "", { kind: "shout" }), item(11, "Battle Cry", 4, "", { kind: "spell" })]),
 			box(1, "Right Hand", true, 1, dawn, [
 				dawn, item(12, "Iron Sword", 0, P + "6 Common/Iron_Sword.png"), item(13, "Steel War Axe", 0, P + "6 Common/Steel_War_Axe.png", { count: 2 }),
-				item(14, "Chillrend", 5, P + "1 Mythic/Chillrend.png"), Object.assign({}, bow), Object.assign({}, dagger),
+				item(14, "Chillrend", 5, P + "1 Mythic/Chillrend.png"), item(30, "Daedric Bow", 4, P + "2 Legendary/Daedric_Bow.png"),
 				item(16, "Ebony Mace", 3, P + "3 Epic/Ebony_Mace.png"), item(18, "Firebolt", 2, "", { kind: "spell" }),
 			]),
-			box(2, "Bow", true, 2, bow, [bow, item(34, "Ebony Bow", 3, P + "3 Epic/Ebony_Bow.png"), item(35, "Nightingale Bow", 5, P + "1 Mythic/Nightingale_Bow.png")],
-				{ quick: true, inHand: false }),
-			box(3, "Ammo", true, 3, arrows, [arrows, item(36, "Iron Arrow", 0, "", { count: 112 }), item(37, "Glass Arrow", 2, "", { count: 12 })]),
-			box(4, "Dagger", true, 4, dagger, [dagger, item(38, "Glass Dagger", 2, P + "4 Rare/Glass_Dagger.png")], { quick: true, inHand: false }),
-			box(5, "Left Hand", true, 5, spark, [spark, item(20, "Iron Dagger", 0, P + "6 Common/Iron_Dagger.png"), item(21, "Torch", 0, "", { count: 3 })]),
+			box(2, "Left Hand", true, 2, spark, [spark, item(20, "Iron Dagger", 0, P + "6 Common/Iron_Dagger.png"), item(21, "Torch", 0, "", { count: 3 })]),
+			box(3, "", true, 3, null, [], { spare: true, available: false }),
+			box(4, "", true, 4, null, [], { spare: true, available: false }),
+			box(5, "", true, 5, null, [], { spare: true, available: false }),
 			box(6, "Head", false, 0, helm, [helm, item(23, "Iron Helmet", 0, "")]),
 			box(7, "Chest", false, 1, body, [body, item(24, "Leather Armor", 0, "")]),
 			box(8, "Hands", false, 2, hands, [hands]),
@@ -83,5 +79,9 @@
 		);
 	};
 
+	// demo.js?bare (index.html#bare): nothing worn on the right, to see the empty boxes' glyphs
+	if (location.hash === "#bare") {
+		state.boxes.slice(6).forEach((b) => Object.assign(b, { name: "", formID: 0, icon: "", items: [] }));
+	}
 	window.ECM_DEMO.onState(JSON.stringify(state));
 })();

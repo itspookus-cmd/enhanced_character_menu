@@ -45,11 +45,11 @@ Unchecked items above were not tested in-game yet.
 
 ## Iteration 5: the owner's mockup (in progress)
 
-- [ ] Header: emblem, name, race and level, XP bar; tabs open Map, Skills, Magic, Journal; Inventory switches to the list; the gear opens settings
-- [ ] Six boxes a side: power diamond, right hand, bow, ammo, dagger, left hand | head, chest, hands, feet, amulet, ring
-- [ ] Bow and dagger are quick-swap: they show the last one used (kept in the save) and take it in hand when clicked
-- [ ] Ammo box: the nocked arrows or bolts with their count
-- [ ] Slot names outside the boxes; the picked box has gold corners and its item's name over the slot name
+- [x] Header: emblem, name, race and level, XP bar; tabs; settings (first in-game look liked)
+- [ ] Header kept clear of Menu Studio's buttons in the top-right corner
+- [ ] Left: power, right hand, left hand, three spare boxes (empty, no function yet). Right: head, chest, hands, feet, amulet, ring
+- [ ] The gold corners stay on the box last hovered
+- [ ] Empty boxes show their slot's glyph: horned helm, cuirass, gauntlet, boot, amulet, ring
 - [ ] Armour rating and health / magicka / stamina beside the right column; DRAGONBORN banner under the character
 - [ ] Footer: carry weight, gold; E equips, F favourites, R holds the card, Esc closes
 - [ ] The menu's own bottom bar hides under the footer, and comes back with the item list
@@ -69,6 +69,6 @@ Unchecked items above were not tested in-game yet.
 - **Camera**: Show Player In Inventory's FLICK camera session is resumable, so ours pauses it
   while the character screen shows and hands it back on close.
 - **Ring 2**: greyed out in vanilla, as the game allows one ring. Dropped in iteration 5 for the mockup's layout (one ring).
-- **Bow and dagger boxes**: quick-swap, as Skyrim has no slot for either. They remember the last one used.
+- **Left column's last three boxes**: spare, empty and inert, use to be decided (they were bow, ammo and dagger for a day).
 - **Grid Inventory**: not supported, as it replaces the inventory menu.
 - **Runtimes**: SE 1.5.97 and AE 1.6.x in one DLL. AE 1.7 once tested. No VR.
