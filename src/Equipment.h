@@ -66,7 +66,9 @@ namespace ECM::Equipment
 		Kind         kind      = Kind::kItem;
 		bool         equipped  = false;
 		std::string  icon;                // its picture's key (see Icons.h), empty for none
-		std::uint8_t tier      = 0;       // ItemInfo::Tier, the tile's colour
+		std::uint8_t tier      = 0;       // ItemInfo::Tier, the frame's colour
+		std::uint8_t quality   = 0;       // smithing quality, 0 unimproved to 6 Legendary (ItemInfo::QualityOf)
+		bool         enchanted = false;
 		bool         favorite  = false;   // in the game's favourites
 	};
 
@@ -76,6 +78,8 @@ namespace ECM::Equipment
 		RE::FormID             formID    = 0;
 		std::string            icon;               // the equipped item's picture key (see Icons.h)
 		std::uint8_t           tier      = 0;      // ItemInfo::Tier of the equipped item
+		std::uint8_t           quality   = 0;      // the equipped copy's smithing quality
+		bool                   enchanted = false;
 		std::int32_t           listIndex = -1;     // the equipped copy's extra list, for its card
 		bool                   available = true;   // false for a slot the game doesn't have
 		std::int32_t           count     = 1;      // how many of it there are, e.g. arrows

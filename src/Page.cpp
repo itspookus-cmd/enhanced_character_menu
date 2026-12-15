@@ -128,15 +128,18 @@ namespace ECM::Page
 				const auto& state = (*snapshot)[i];
 				std::string items;
 				for (const auto& c : state.candidates) {
-					items += fmt::format(R"({}{{"formID":{},"listIndex":{},"name":{},"count":{},"kind":"{}","equipped":{},"favorite":{},"tier":{},"icon":{}}})",
+					items += fmt::format(
+						R"({}{{"formID":{},"listIndex":{},"name":{},"count":{},"kind":"{}","equipped":{},"favorite":{},"tier":{},"quality":{},)"
+						R"("enchanted":{},"icon":{}}})",
 						items.empty() ? "" : ",", c.formID, c.listIndex, Quote(c.name), c.count, KindName(c.kind), c.equipped, c.favorite, c.tier,
-						Quote(c.icon));
+						c.quality, c.enchanted, Quote(c.icon));
 				}
 				json += fmt::format(
 					R"({}{{"box":{},"label":{},"left":{},"row":{},"spare":{},"available":{},"note":{},"name":{},"formID":{},"listIndex":{},)"
-					R"("count":{},"tier":{},"icon":{},"items":[{}]}})",
+					R"("count":{},"tier":{},"quality":{},"enchanted":{},"icon":{},"items":[{}]}})",
 					i ? "," : "", i, Quote(info.label), info.leftColumn, info.row, Equipment::IsSpare(info.slot), state.available,
-					Quote(state.note), Quote(state.name), state.formID, state.listIndex, state.count, state.tier, Quote(state.icon), items);
+					Quote(state.note), Quote(state.name), state.formID, state.listIndex, state.count, state.tier, state.quality, state.enchanted,
+					Quote(state.icon), items);
 			}
 			json += "]}";
 			return json;

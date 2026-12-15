@@ -6,8 +6,8 @@
 //
 // To the page (InteropCall, read with magelight.on):
 //   ecm_state  {"layout":{..., "rows"}, "player":{name, race, level, xp (0-1), armor, health, magicka, stamina, weight, weightMax, gold},
-//              "boxes":[{box, slot label, left, row, spare, available, note, name, formID, listIndex, count, tier, icon,
-//              items:[{formID, listIndex, name, count, kind, equipped, favorite, tier, icon}]}]}   whenever it changes
+//              "boxes":[{box, slot label, left, row, spare, available, note, name, formID, listIndex, count, tier, quality, enchanted,
+//              icon, items:[{formID, listIndex, name, count, kind, equipped, favorite, tier, quality, enchanted, icon}]}]}   whenever it changes
 //   ecm_card   an item's card, see ItemInfo::CardJson                                       when asked
 // From the page (magelight.send('ecm_send', "<command> <args>")):
 //   frame                        once per animation frame, so the main-thread work runs while the page holds the input

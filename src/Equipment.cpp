@@ -146,6 +146,8 @@ namespace ECM::Equipment
 							c.listIndex = index;
 							c.icon      = icon;
 							c.tier      = std::to_underlying(ItemInfo::TierOf(object, xList));
+							c.quality   = static_cast<std::uint8_t>(ItemInfo::QualityOf(object, xList));
+							c.enchanted = ItemInfo::IsEnchanted(object, xList);
 							c.favorite  = xList->HasType<RE::ExtraHotkey>();
 							const char* name = xList->GetDisplayName(object);
 							c.name      = name && *name ? name : BaseName(object);
@@ -162,7 +164,8 @@ namespace ECM::Equipment
 					c.count  = count - listed;
 					c.name   = BaseName(object);
 					c.icon   = icon;
-					c.tier   = std::to_underlying(ItemInfo::TierOf(object));
+					c.tier      = std::to_underlying(ItemInfo::TierOf(object));
+					c.enchanted = ItemInfo::IsEnchanted(object, nullptr);
 					add(c, false, false);
 				}
 			}
@@ -252,6 +255,8 @@ namespace ECM::Equipment
 			AddMagic(a_player, next);
 
 			for (auto& list : next) {
+				// the guide's order: equipped first, then Mythic down to Common (Unclassified last), then quality VI down to
+				// unimproved, then by name
 				std::ranges::stable_sort(list, [](const Candidate& a, const Candidate& b) {
 					if (a.equipped != b.equipped) {
 						return a.equipped;
@@ -259,7 +264,15 @@ namespace ECM::Equipment
 					if (a.kind != b.kind) {
 						return a.kind < b.kind;
 					}
-					return a.name < b.name;
+					const int rankA = ItemInfo::TierRank(static_cast<ItemInfo::Tier>(a.tier));
+					const int rankB = ItemInfo::TierRank(static_cast<ItemInfo::Tier>(b.tier));
+					if (rankA != rankB) {
+						return rankA > rankB;
+					}
+					if (a.quality != b.quality) {
+						return a.quality > b.quality;
+					}
+					return _stricmp(a.name.c_str(), b.name.c_str()) < 0;
 				});
 			}
 			g_candidates = std::move(next);
@@ -514,9 +527,13 @@ namespace ECM::Equipment
 				[&](const Candidate& a_c) { return a_c.equipped && a_c.formID == state.formID; });
 			if (equipped != state.candidates.end()) {
 				state.tier      = equipped->tier;
+				state.quality   = equipped->quality;
+				state.enchanted = equipped->enchanted;
 				state.listIndex = equipped->listIndex;
 			} else {
-				state.tier = std::to_underlying(ItemInfo::TierOf(RE::TESForm::LookupByID(state.formID)));
+				auto* form      = RE::TESForm::LookupByID(state.formID);
+				state.tier      = std::to_underlying(ItemInfo::TierOf(form));
+				state.enchanted = ItemInfo::IsEnchanted(form, nullptr);
 			}
 		}
 

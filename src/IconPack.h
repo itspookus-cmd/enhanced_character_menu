@@ -1,17 +1,17 @@
 #pragma once
 
 // Item pictures from an icon pack: image files anywhere under Data/Magelight/EnhancedCharacterMenu/icons/, shown by the page.
+// The pictures are transparent; the page puts the item's rarity colour behind them (ItemInfo::TierOf).
 //
 // For each item the first match is used:
 //   1. icons/<plugin>/<local form ID>.png   one exact item: icons/Skyrim.esm/012EB7.png (Iron Sword)
-//   2. a file named after the item          Daedric_Sword.png, "Mehrunes Razor.png": case, spaces, underscores and
+//   2. a name in an index.csv               the shipped Northglass pack lists each item's picture in icons/Northglass/index.csv:
+//                                           name,file,tier (file from the index's folder; tier is a fallback rarity)
+//   3. a file named after the item          Daedric_Sword.png, "Mehrunes Razor.png": case, spaces, underscores and
 //                                           punctuation don't matter, and the file can be in any folder under icons/
-//   3. the same without " of ..."           Steel_Battleaxe.png for "Steel Battleaxe of Fiery Souls"
-//   4. icons/types/<category>.png           every item of a kind: icons/types/weap_sword.png
+//   4. 2 and 3 without " of ..."            Steel_Battleaxe.png for "Steel Battleaxe of Fiery Souls"
+//   5. icons/types/<category>.png           every item of a kind: icons/types/weap_sword.png
 // .png, .jpg and .webp all work.
-//
-// A picture in a folder whose name says a tier ("1 Mythic", "Legendary", "3 Epic", "Rare", "Uncommon", "Common") gives the
-// item that tier, so the box's colour matches the picture's own background. See ItemInfo::TierOf.
 //
 // "Write the icon list" in the settings writes every item, and what it would show, to icon-list.csv.
 namespace ECM::IconPack
@@ -23,9 +23,9 @@ namespace ECM::IconPack
 
 	struct Found
 	{
-		std::string path;      // from the mod's folder, "icons/Skyrim Weapon Icons/2 Legendary/Daedric_Sword.png"; empty for none
-		int         tier = -1;  // ItemInfo::Tier from the picture's folder name, or -1
-		const char* how  = "";  // "form ID", "name", "name without of", "type"
+		std::string path;      // from the mod's folder, "icons/Northglass/Armor/Head/Daedric_Helmet.png"; empty for none
+		int         tier = -1;  // ItemInfo::Tier the index gives the name, or -1
+		const char* how  = "";  // "form ID", "index", "name", "index without of", "name without of", "type"
 	};
 
 	// the picture for an item. main thread
@@ -40,4 +40,7 @@ namespace ECM::IconPack
 	int WriteList();
 
 	[[nodiscard]] std::size_t FileCount();
+
+	// "Mehrunes' Razor" and "Mehrunes_Razor" both become "mehrunesrazor": how names are matched
+	[[nodiscard]] std::string NameKey(std::string_view a_text);
 }

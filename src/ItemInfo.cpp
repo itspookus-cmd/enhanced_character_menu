@@ -4,6 +4,8 @@
 
 
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 
 namespace ECM::ItemInfo
 {
@@ -55,6 +57,146 @@ namespace ECM::ItemInfo
 				return enchantable->formEnchanting;
 			}
 			return nullptr;
+		}
+
+		// ---- rarity: the owner's guide (docs/Skyrim-Rarity-Guide.txt)
+
+		// hand-picked exceptions, by the base item's name key (IconPack::NameKey). from rarity.csv; these if it's missing
+		std::mutex                            g_rarityLock;
+		std::unordered_map<std::string, Tier> g_exceptions;
+
+		const std::vector<std::pair<std::string_view, Tier>>& BuiltInExceptions()
+		{
+			static const std::vector<std::pair<std::string_view, Tier>> list{
+				{ "Dawnbreaker", Tier::kMythic }, { "Ebony Blade", Tier::kMythic }, { "Mace of Molag Bal", Tier::kMythic },
+				{ "Mehrunes' Razor", Tier::kMythic }, { "Volendrung", Tier::kMythic }, { "Wabbajack", Tier::kMythic },
+				{ "Sanguine Rose", Tier::kMythic }, { "Skull of Corruption", Tier::kMythic }, { "Staff of Magnus", Tier::kMythic },
+				{ "Ebony Mail", Tier::kMythic }, { "Savior's Hide", Tier::kMythic }, { "Spellbreaker", Tier::kMythic },
+				{ "Masque of Clavicus Vile", Tier::kMythic }, { "Ring of Hircine", Tier::kMythic }, { "Ring of Namira", Tier::kMythic },
+				{ "Chillrend", Tier::kLegendary },
+			};
+			return list;
+		}
+
+		std::optional<Tier> TierFromWord(std::string_view a_word)
+		{
+			std::string lower;
+			for (const char c : a_word) {
+				if (!std::isspace(static_cast<unsigned char>(c))) {
+					lower += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+				}
+			}
+			for (const auto tier : { Tier::kCommon, Tier::kUncommon, Tier::kRare, Tier::kEpic, Tier::kLegendary, Tier::kMythic, Tier::kUnclassified }) {
+				std::string name = TierName(tier);
+				std::ranges::transform(name, name.begin(), [](char c) { return static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+				if (lower == name) {
+					return tier;
+				}
+			}
+			return std::nullopt;
+		}
+
+		struct MaterialRule
+		{
+			std::string_view keyword;  // part of a material keyword's editor ID
+			std::string_view word;     // the material's name, as it appears in item names; empty for none
+			Tier             tier;
+		};
+
+		// the most specific first: steel plate before steel, Ancient Nord before iron
+		constexpr std::array<MaterialRule, 23> MATERIALS{ {
+			{ "MaterialSteelPlate", "Steel Plate", Tier::kRare },
+			{ "MaterialDaedric", "Daedric", Tier::kLegendary },
+			{ "MaterialDragonplate", "Dragonplate", Tier::kLegendary },
+			{ "MaterialDragonscale", "Dragonscale", Tier::kLegendary },
+			{ "MaterialDragonbone", "Dragonbone", Tier::kLegendary },
+			{ "MaterialGlass", "Glass", Tier::kEpic },
+			{ "MaterialEbony", "Ebony", Tier::kEpic },
+			{ "MaterialSilver", "Silver", Tier::kRare },
+			{ "MaterialDwarven", "Dwarven", Tier::kRare },
+			{ "MaterialElven", "Elven", Tier::kRare },
+			{ "MaterialOrcish", "Orcish", Tier::kRare },
+			{ "MaterialScaled", "Scaled", Tier::kRare },   // not in the guide: light armour between elven and glass
+			{ "MaterialFalmer", "Falmer", Tier::kRare },   // not in the guide: weapons and armour near dwarven
+			{ "MaterialDraugr", "Ancient Nord", Tier::kUncommon },
+			{ "MaterialImperial", "Imperial", Tier::kUncommon },
+			{ "MaterialSteel", "Steel", Tier::kUncommon },
+			{ "MaterialLeather", "Leather", Tier::kUncommon },
+			{ "MaterialIron", "Iron", Tier::kCommon },
+			{ "MaterialHide", "Hide", Tier::kCommon },
+			{ "MaterialFur", "Fur", Tier::kCommon },
+			{ "MaterialStudded", "Studded", Tier::kCommon },
+			{ "MaterialWood", "", Tier::kCommon },          // not in the guide: hunting and long bows
+			{ "MaterialForsworn", "Forsworn", Tier::kCommon },  // not in the guide
+		} };
+
+		// the material's name as a whole word in the item's name: "Steel Sword", not "Steelfeathers"
+		bool NameHasWord(std::string_view a_name, std::string_view a_word)
+		{
+			if (a_word.empty() || a_word.size() > a_name.size()) {
+				return false;
+			}
+			for (std::size_t i = 0; i + a_word.size() <= a_name.size(); ++i) {
+				if (_strnicmp(a_name.data() + i, a_word.data(), a_word.size()) != 0) {
+					continue;
+				}
+				const bool startOk = i == 0 || !std::isalpha(static_cast<unsigned char>(a_name[i - 1]));
+				const auto end     = i + a_word.size();
+				const bool endOk   = end == a_name.size() || !std::isalpha(static_cast<unsigned char>(a_name[end]));
+				if (startOk && endOk) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// weapons and armour have a material; clothing and jewellery don't
+		bool HasMaterial(RE::TESForm* a_form)
+		{
+			if (a_form->Is(RE::FormType::Weapon)) {
+				return true;
+			}
+			if (auto* armor = a_form->As<RE::TESObjectARMO>()) {
+				return armor->IsHeavyArmor() || armor->IsLightArmor() || armor->IsShield();
+			}
+			return false;
+		}
+
+		std::optional<Tier> MaterialTier(RE::TESForm* a_form)
+		{
+			if (!HasMaterial(a_form)) {
+				return std::nullopt;
+			}
+			const char* name = a_form->GetName();
+			for (const auto& rule : MATERIALS) {
+				if (HasKeywordLike(a_form, { rule.keyword }) || (name && NameHasWord(name, rule.word))) {
+					return rule.tier;
+				}
+			}
+			return std::nullopt;
+		}
+
+		// the game's quality thresholds: fHealthDataValue1-6, item health from which Fine ... Legendary start
+		const std::array<float, MAX_QUALITY>& QualityThresholds()
+		{
+			static const auto thresholds = [] {
+				std::array<float, MAX_QUALITY> out{};
+				auto*                          settings = RE::GameSettingCollection::GetSingleton();
+				for (int i = 0; i < MAX_QUALITY; ++i) {
+					float value = 1.1f + 0.1f * static_cast<float>(i);
+					if (settings) {
+						const auto name = fmt::format("fHealthDataValue{}", i + 1);
+						if (auto* setting = settings->GetSetting(name.c_str()); setting && setting->GetType() == RE::Setting::Type::kFloat) {
+							const float read = setting->GetFloat();
+							value            = read < 1.0f ? 1.0f + read : read;  // stored as 0.1 or as 1.1
+						}
+					}
+					out[static_cast<std::size_t>(i)] = value;
+				}
+				logger::info("[Rarity] quality thresholds {:.2f} {:.2f} {:.2f} {:.2f} {:.2f} {:.2f}", out[0], out[1], out[2], out[3], out[4], out[5]);
+				return out;
+			}();
+			return thresholds;
 		}
 
 		Tier SpellTier(RE::SpellItem* a_spell)
@@ -191,17 +333,35 @@ namespace ECM::ItemInfo
 			if (!form) {
 				return card;
 			}
-			auto* list = ListAt(form, a_listIndex);
-			card.tier  = TierOf(form, list);
-			card.type  = TypeName(form);
+			auto* list      = ListAt(form, a_listIndex);
+			card.tier       = TierOf(form, list);
+			card.quality    = QualityOf(form, list);
+			card.enchanted  = IsEnchanted(form, list);
+			card.type       = TypeName(form);
 
+			// damage and armour as the inventory shows them: this copy's tempering, the player's skill and perks
+			auto* player = RE::PlayerCharacter::GetSingleton();
+			auto* object = form->As<RE::TESBoundObject>();
+			const auto shown = [&](bool a_weapon) {
+				RE::InventoryEntryData entry{ object, 1 };
+				if (list) {
+					entry.AddExtraList(list);  // borrowed: the entry's destructor frees only its list, not the extra data
+				}
+				return a_weapon ? player->GetDamage(&entry) : player->GetArmorValue(&entry);
+			};
 			if (auto* weapon = form->As<RE::TESObjectWEAP>()) {
-				if (const auto damage = weapon->GetAttackDamage(); damage > 0) {
-					card.stats.emplace_back("Damage", std::to_string(damage));
+				const float damage = player && object ? shown(true) : static_cast<float>(weapon->GetAttackDamage());
+				if (damage > 0.0f) {
+					card.statLabel = "Damage";
+					card.statValue = std::round(damage);
+					card.stats.emplace_back("Damage", Number(card.statValue));
 				}
 			} else if (auto* armor = form->As<RE::TESObjectARMO>()) {
-				if (const float rating = armor->GetArmorRating(); rating > 0.0f) {
-					card.stats.emplace_back("Armor", Number(rating));
+				const float rating = player && object && HasMaterial(armor) ? shown(false) : armor->GetArmorRating();
+				if (rating > 0.0f) {
+					card.statLabel = "Armor";
+					card.statValue = std::round(rating);
+					card.stats.emplace_back("Armor", Number(card.statValue));
 				}
 			} else if (auto* ammo = form->As<RE::TESAmmo>()) {
 				if (const float damage = ammo->GetRuntimeData().data.damage; damage > 0.0f) {
@@ -244,24 +404,73 @@ namespace ECM::ItemInfo
 	const char* TierName(Tier a_tier)
 	{
 		switch (a_tier) {
-		case Tier::kMythic:    return "Mythic";
-		case Tier::kLegendary: return "Legendary";
-		case Tier::kEpic:      return "Epic";
-		case Tier::kRare:      return "Rare";
-		case Tier::kUncommon:  return "Uncommon";
-		default:               return "Common";
+		case Tier::kMythic:       return "Mythic";
+		case Tier::kLegendary:    return "Legendary";
+		case Tier::kEpic:         return "Epic";
+		case Tier::kRare:         return "Rare";
+		case Tier::kUncommon:     return "Uncommon";
+		case Tier::kUnclassified: return "Unclassified";
+		default:                  return "Common";
 		}
+	}
+
+	int TierRank(Tier a_tier)
+	{
+		return a_tier == Tier::kUnclassified ? -1 : static_cast<int>(std::to_underlying(a_tier));
+	}
+
+	void LoadRarityList()
+	{
+		std::unordered_map<std::string, Tier> exceptions;
+		const auto      path = std::filesystem::path(IconPack::ROOT) / "rarity.csv";
+		std::error_code ec;
+		std::ifstream   in(path, std::ios::binary);
+		if (in) {
+			std::string line;
+			std::size_t number = 0, skipped = 0;
+			while (std::getline(in, line)) {
+				++number;
+				if (!line.empty() && line.back() == '\r') {
+					line.pop_back();
+				}
+				if (number == 1 && line.starts_with("\xEF\xBB\xBF")) {
+					line.erase(0, 3);
+				}
+				if (line.empty() || line.front() == '#') {
+					continue;
+				}
+				// name,rarity: the name may hold commas, the rarity can't
+				const auto comma = line.rfind(',');
+				const auto tier  = comma == std::string::npos ? std::nullopt : TierFromWord(std::string_view(line).substr(comma + 1));
+				std::string name = comma == std::string::npos ? std::string{} : line.substr(0, comma);
+				if (name.size() >= 2 && name.front() == '"' && name.back() == '"') {
+					name = name.substr(1, name.size() - 2);
+				}
+				if (!tier || name.empty() || _stricmp(name.c_str(), "name") == 0) {
+					if (_stricmp(line.c_str(), "name,rarity") != 0) {
+						++skipped;
+						logger::warn("[Rarity] rarity.csv line {} not understood: {}", number, line);
+					}
+					continue;
+				}
+				exceptions[IconPack::NameKey(name)] = *tier;
+			}
+			logger::info("[Rarity] rarity.csv: {} exceptions{}", exceptions.size(), skipped ? fmt::format(", {} lines skipped", skipped) : "");
+		} else {
+			for (const auto& [name, tier] : BuiltInExceptions()) {
+				exceptions[IconPack::NameKey(name)] = tier;
+			}
+			logger::info("[Rarity] no rarity.csv: {} built-in exceptions", exceptions.size());
+		}
+		std::scoped_lock lock{ g_rarityLock };
+		g_exceptions = std::move(exceptions);
 	}
 
 	Tier TierOf(RE::TESForm* a_form, RE::ExtraDataList* a_list)
 	{
-		(void)a_list;  // enchantment doesn't change the tier, as in the icon pack
+		(void)a_list;  // a copy's enchantment or custom name never changes its rarity
 		if (!a_form) {
-			return Tier::kCommon;
-		}
-		// the icon pack's folder for the item's picture, so the box matches the picture
-		if (const auto found = IconPack::Find(a_form); found.tier >= 0 && found.tier <= std::to_underlying(Tier::kMythic)) {
-			return static_cast<Tier>(found.tier);
+			return Tier::kUnclassified;
 		}
 		if (a_form->Is(RE::FormType::Shout)) {
 			return Tier::kMythic;
@@ -269,26 +478,63 @@ namespace ECM::ItemInfo
 		if (auto* spell = a_form->As<RE::SpellItem>()) {
 			return SpellTier(spell);
 		}
-		// the icon pack's rules, by material keyword. honed falmer before falmer
+		// 1. hand-picked, by the base item's name
+		if (const char* name = a_form->GetName(); name && *name) {
+			std::scoped_lock lock{ g_rarityLock };
+			if (const auto it = g_exceptions.find(IconPack::NameKey(name)); it != g_exceptions.end()) {
+				return it->second;
+			}
+		}
+		// 2. Daedric artifacts
 		if (HasKeywordLike(a_form, { "DaedricArtifact" })) {
 			return Tier::kMythic;
 		}
-		if (HasKeywordLike(a_form, { "MaterialDaedric", "MaterialDragon" })) {
-			return Tier::kLegendary;
+		// 3. material
+		if (const auto tier = MaterialTier(a_form)) {
+			return *tier;
 		}
-		if (HasKeywordLike(a_form, { "MaterialEbony", "MaterialStalhrim" })) {
-			return Tier::kEpic;
+		// 4. the icon pack's tier for the name
+		if (const auto found = IconPack::Find(a_form); found.tier >= 0 && found.tier <= std::to_underlying(Tier::kMythic)) {
+			return static_cast<Tier>(found.tier);
 		}
-		auto* weapon = a_form->As<RE::TESObjectWEAP>();
-		if (HasKeywordLike(a_form, { "MaterialGlass", "MaterialNordic", "MaterialBlades", "Honed", "MaterialDawnguard" }) ||
-			(weapon && weapon->GetWeaponType() == RE::WEAPON_TYPE::kCrossbow)) {
-			return Tier::kRare;
+		return Tier::kUnclassified;
+	}
+
+	int QualityOf(RE::TESForm* a_form, RE::ExtraDataList* a_list)
+	{
+		if (!a_form || !a_list || !HasMaterial(a_form)) {
+			return 0;
 		}
-		if (HasKeywordLike(a_form, { "MaterialOrcish", "MaterialDwarven", "MaterialElven", "MaterialScaled", "MaterialFalmer", "MaterialSilver",
-				"MaterialForsworn", "MaterialSteelPlate", "MaterialBonemold", "MaterialChitin" })) {
-			return Tier::kUncommon;
+		const auto* extra = a_list->GetByType<RE::ExtraHealth>();
+		if (!extra) {
+			return 0;
 		}
-		return Tier::kCommon;
+		int        quality    = 0;
+		const auto thresholds = QualityThresholds();
+		for (int i = 0; i < MAX_QUALITY; ++i) {
+			if (extra->health >= thresholds[static_cast<std::size_t>(i)] - 0.001f) {
+				quality = i + 1;
+			}
+		}
+		return quality;
+	}
+
+	const char* QualityName(int a_quality)
+	{
+		switch (a_quality) {
+		case 1:  return "Fine";
+		case 2:  return "Superior";
+		case 3:  return "Exquisite";
+		case 4:  return "Flawless";
+		case 5:  return "Epic";
+		case 6:  return "Legendary";
+		default: return "";
+		}
+	}
+
+	bool IsEnchanted(RE::TESForm* a_form, RE::ExtraDataList* a_list)
+	{
+		return EnchantmentOf(a_form, a_list) != nullptr;
 	}
 
 	std::string TypeName(RE::TESForm* a_form)
@@ -452,8 +698,11 @@ namespace ECM::ItemInfo
 		for (const auto& effect : card.effects) {
 			effects += fmt::format("{}{}", effects.empty() ? "" : ",", Quote(effect));
 		}
-		return fmt::format(R"({{"formID":{},"listIndex":{},"name":{},"tier":{},"tierName":{},"type":{},"stats":[{}],"effects":[{}],"description":{}}})",
-			card.formID, card.listIndex, Quote(card.name), std::to_underlying(card.tier), Quote(TierName(card.tier)), Quote(card.type), stats,
+		return fmt::format(
+			R"({{"formID":{},"listIndex":{},"name":{},"tier":{},"tierName":{},"quality":{},"qualityName":{},"enchanted":{},"type":{},)"
+			R"("statLabel":{},"statValue":{:g},"stats":[{}],"effects":[{}],"description":{}}})",
+			card.formID, card.listIndex, Quote(card.name), std::to_underlying(card.tier), Quote(TierName(card.tier)), card.quality,
+			Quote(QualityName(card.quality)), card.enchanted, Quote(card.type), Quote(card.statLabel), card.statValue, stats,
 			effects, Quote(card.description));
 	}
 }
