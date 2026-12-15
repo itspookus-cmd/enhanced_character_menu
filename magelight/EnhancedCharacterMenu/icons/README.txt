@@ -27,6 +27,6 @@ next to this folder: every weapon, armour, torch, spell, power and shout in your
 and which picture it gets (and how it was found), so you can see what's still missing. New pictures
 show the next time the inventory opens.
 
-Northglass is the owner's pack of 659 base-game items (469 pictures; see Northglass/README.txt). Its
+Northglass is the owner's pack of 659 base-game items (434 pictures; see Northglass/README.txt). Its
 weapons from the earlier Skyrim Weapon Icons pack had their flat tier background taken out, so they sit
 on the rarity colour like the rest (tools/northglass.py in the source repo does this).

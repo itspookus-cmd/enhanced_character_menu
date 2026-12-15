@@ -24,7 +24,7 @@ Ancient Nord Bow,Weapons/Bow/Ancient_Nord_Bow.png,Common,Weapons,Bow
 Ancient Nord Gauntlets,Armor/Hands/Ancient_Nord_Gauntlets.png,Rare,Armor,Hands
 Ancient Nord Greatsword,Weapons/Greatsword/Ancient_Nord_Greatsword.png,Common,Weapons,Greatsword
 Ancient Nord Helmet,Armor/Head/Ancient_Helmet_of_the_Unburned.png,Rare,Armor,Head
-Ancient Nord Helmet of the Unburned,Armor/Head/Ancient_Helmet_of_the_Unburned_2.png,Epic,Armor,Head
+Ancient Nord Helmet of the Unburned,Armor/Head/Ancient_Helmet_of_the_Unburned.png,Epic,Armor,Head
 Ancient Nord Sword,Weapons/Sword/Ancient_Nord_Sword.png,Common,Weapons,Sword
 Ancient Nord War Axe,Weapons/War Axe/Ancient_Nord_War_Axe.png,Common,Weapons,War Axe
 Ancient Shrouded Armor,Armor/Body/Ancient_Shrouded_Armor.png,Legendary,Armor,Body
@@ -209,22 +209,22 @@ Fjotli's Silver Locket,Jewelry/Amulet/Amulet_of_Julianos.png,Rare,Jewelry,Amulet
 Focusing Gloves,Clothing/Hands/Focusing_Gloves.png,Uncommon,Clothing,Hands
 Footwraps,Clothing/Feet/Boots.png,Uncommon,Clothing,Feet
 Fork,Weapons/Dagger/Fork.png,Common,Weapons,Dagger
-Forsworn Armor,Armor/Body/Armor_of_the_Old_Gods_2.png,Uncommon,Armor,Body
+Forsworn Armor,Armor/Body/Armor_of_the_Old_Gods.png,Uncommon,Armor,Body
 Forsworn Arrow,Weapons/Arrow/Forsworn_Arrow.png,Uncommon,Weapons,Arrow
 Forsworn Axe,Weapons/War Axe/Forsworn_Axe.png,Uncommon,Weapons,War Axe
-Forsworn Boots,Armor/Feet/Boots_of_the_Old_Gods_2.png,Uncommon,Armor,Feet
+Forsworn Boots,Armor/Feet/Boots_of_the_Old_Gods.png,Uncommon,Armor,Feet
 Forsworn Bow,Weapons/Bow/Forsworn_Bow.png,Uncommon,Weapons,Bow
 Forsworn Gauntlets,Armor/Hands/Forsworn_Gauntlets.png,Uncommon,Armor,Hands
 Forsworn Headdress,Armor/Head/Forsworn_Headdress.png,Uncommon,Armor,Head
-Forsworn Staff,Weapons/Staff/Broken_Staff_2.png,Uncommon,Weapons,Staff
+Forsworn Staff,Weapons/Staff/Broken_Staff.png,Uncommon,Weapons,Staff
 Forsworn Sword,Weapons/Sword/Forsworn_Sword.png,Uncommon,Weapons,Sword
 Froki's Bow,Weapons/Bow/Frokis_Bow.png,Common,Weapons,Bow
 Fur Armor,Armor/Body/Fur_Armor.png,Common,Armor,Body
 Fur Boots,Armor/Feet/Fur_Boots.png,Uncommon,Armor,Feet
 Fur Bracers,Armor/Hands/Fur_Bracers.png,Common,Armor,Hands
-Fur Gauntlets,Armor/Hands/Fur_Bracers_2.png,Uncommon,Armor,Hands
+Fur Gauntlets,Armor/Hands/Fur_Bracers.png,Uncommon,Armor,Hands
 Fur Helmet,Armor/Head/Fur_Helmet.png,Common,Armor,Head
-Fur Shoes,Armor/Feet/Fur_Boots_2.png,Common,Armor,Feet
+Fur Shoes,Armor/Feet/Fur_Boots.png,Common,Armor,Feet
 Gadnor's Staff of Charming,Weapons/Staff/Gadnors_Staff_of_Charming.png,Epic,Weapons,Staff
 Gauldur Amulet,Jewelry/Amulet/Gauldur_Amulet.png,Mythic,Jewelry,Amulet
 Gauldur Amulet Fragment,Jewelry/Amulet/Gauldur_Amulet.png,Mythic,Jewelry,Amulet
@@ -233,7 +233,7 @@ Gauldur Amulet Fragment (Geirmund's Hall),Jewelry/Amulet/Gauldur_Amulet.png,Myth
 Gauldur Amulet Fragment (Saarthal),Jewelry/Amulet/Gauldur_Amulet.png,Mythic,Jewelry,Amulet
 Gauldur Blackblade,Weapons/Sword/Gauldur_Blackblade.png,Mythic,Weapons,Sword
 Gauldur Blackbow,Weapons/Bow/Gauldur_Blackbow.png,Mythic,Weapons,Bow
-Gauntlets of the Old Gods,Armor/Hands/Forsworn_Gauntlets_2.png,Epic,Armor,Hands
+Gauntlets of the Old Gods,Armor/Hands/Forsworn_Gauntlets.png,Epic,Armor,Hands
 General Tullius' Armor,Armor/Body/General_Tullius_Armor.png,Epic,Armor,Body
 General Tullius's Armor,Armor/Body/General_Tullius_Armor.png,Epic,Armor,Body
 Ghorbash's Ancestral Axe,Weapons/War Axe/Ghorbashs_Ancestral_Axe.png,Common,Weapons,War Axe
@@ -267,7 +267,7 @@ Gold Ring,Jewelry/Ring/Asgeirs_Wedding_Band.png,Uncommon,Jewelry,Ring
 Gold Ruby Necklace,Jewelry/Amulet/Amulet_of_Arkay.png,Uncommon,Jewelry,Amulet
 Gold Ruby Ring,Jewelry/Ring/Gold_Ruby_Ring.png,Uncommon,Jewelry,Ring
 Gold Sapphire Ring,Jewelry/Ring/Gold_Sapphire_Ring.png,Uncommon,Jewelry,Ring
-Grand Staff of Charming,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
+Grand Staff of Charming,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
 Grand Staff of Repulsion,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
 Grand Staff of Turning,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
 Grimsever,Weapons/Sword/Grimsever.png,Rare,Weapons,Sword
@@ -279,7 +279,7 @@ Halldir's Staff,Weapons/Staff/Gadnors_Staff_of_Charming.png,Epic,Weapons,Staff
 Headsman's Axe,Weapons/Battleaxe/Executioners_Axe.png,Common,Weapons,Battleaxe
 Helm of Winterhold,Armor/Head/Helm_of_Winterhold.png,Rare,Armor,Head
 Helm of Yngol,Armor/Head/Helm_of_Yngol.png,Mythic,Armor,Head
-Helmet of the Old Gods,Armor/Head/Forsworn_Headdress_2.png,Epic,Armor,Head
+Helmet of the Old Gods,Armor/Head/Forsworn_Headdress.png,Epic,Armor,Head
 Hevnoraak,Armor/Head/Hevnoraak.png,Mythic,Armor,Head
 Hevnoraak's Staff,Weapons/Staff/Hevnoraaks_Staff.png,Epic,Weapons,Staff
 Hide Armor,Armor/Body/Hide_Armor.png,Common,Armor,Body
@@ -333,7 +333,7 @@ Iron Gauntlets,Armor/Hands/Iron_Gauntlets.png,Common,Armor,Hands
 Iron Greatsword,Weapons/Greatsword/Iron_Greatsword.png,Common,Weapons,Greatsword
 Iron Helmet,Armor/Head/Iron_Helmet.png,Common,Armor,Head
 Iron Mace,Weapons/Mace/Iron_Mace.png,Common,Weapons,Mace
-Iron Shield,Armor/Shield/Dented_Iron_Shield_2.png,Common,Armor,Shield
+Iron Shield,Armor/Shield/Dented_Iron_Shield.png,Common,Armor,Shield
 Iron Sword,Weapons/Sword/Iron_Sword.png,Common,Weapons,Sword
 Iron War Axe,Weapons/War Axe/Iron_War_Axe.png,Common,Weapons,War Axe
 Iron Warhammer,Weapons/Warhammer/Iron_Warhammer.png,Common,Weapons,Warhammer
@@ -355,13 +355,13 @@ Krosis,Armor/Head/Krosis.png,Mythic,Armor,Head
 Kyne's Token,Jewelry/Amulet/Kynes_Token.png,Mythic,Jewelry,Amulet
 Leather Armor,Armor/Body/Leather_Armor.png,Common,Armor,Body
 Leather Boots,Armor/Feet/Leather_Boots.png,Common,Armor,Feet
-Leather Bracers,Armor/Hands/Gloves_of_the_Pugilist_2.png,Common,Armor,Hands
+Leather Bracers,Armor/Hands/Gloves_of_the_Pugilist.png,Common,Armor,Hands
 Leather Helmet,Armor/Head/Leather_Helmet.png,Common,Armor,Head
 Leather Hood,Armor/Head/Leather_Hood.png,Uncommon,Armor,Head
 Linwe's Armor,Armor/Body/Linwes_Armor.png,Epic,Armor,Body
 Linwe's Boots,Armor/Feet/Linwes_Boots.png,Epic,Armor,Feet
 Linwe's Gloves,Armor/Hands/Linwes_Gloves.png,Epic,Armor,Hands
-Linwe's Hood,Armor/Head/Leather_Hood_2.png,Epic,Armor,Head
+Linwe's Hood,Armor/Head/Leather_Hood.png,Epic,Armor,Head
 Long Bow,Weapons/Bow/Long_Bow.png,Common,Weapons,Bow
 Lunar Iron Mace,Weapons/Mace/Lunar_Iron_Mace.png,Common,Weapons,Mace
 Lunar Iron Sword,Weapons/Sword/Lunar_Iron_Sword.png,Common,Weapons,Sword
@@ -386,7 +386,7 @@ Minor Staff of Turning,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapo
 Monk Robes,Clothing/Body/Hooded_Monk_Robes.png,Uncommon,Clothing,Body
 Moon Amulet,Jewelry/Amulet/Amulet_of_the_Elder_Council.png,Rare,Jewelry,Amulet
 Morokei,Armor/Head/Morokei.png,Mythic,Armor,Head
-Movarth's Boots,Armor/Feet/Leather_Boots_2.png,Uncommon,Armor,Feet
+Movarth's Boots,Armor/Feet/Leather_Boots.png,Uncommon,Armor,Feet
 Muiri's Ring,Jewelry/Ring/Asgeirs_Wedding_Band.png,Rare,Jewelry,Ring
 Mystic Tuning Gloves,Clothing/Hands/Focusing_Gloves.png,Uncommon,Clothing,Hands
 Nahkriin,Armor/Head/Nahkriin.png,Mythic,Armor,Head
@@ -407,7 +407,7 @@ Nord Hero Bow,Weapons/Bow/Nord_Hero_Bow.png,Rare,Weapons,Bow
 Nord Hero Greatsword,Weapons/Greatsword/Nord_Hero_Greatsword.png,Rare,Weapons,Greatsword
 Nord Hero Sword,Weapons/Sword/Nord_Hero_Sword.png,Rare,Weapons,Sword
 Nord Hero War Axe,Weapons/War Axe/Nord_Hero_War_Axe.png,Rare,Weapons,War Axe
-Noster's Helmet,Armor/Head/Iron_Helmet_2.png,Uncommon,Armor,Head
+Noster's Helmet,Armor/Head/Iron_Helmet.png,Uncommon,Armor,Head
 Notched Pickaxe,Weapons/War Axe/Notched_Pickaxe.png,Epic,Weapons,War Axe
 Novice Hood,Clothing/Head/Adept_Hood.png,Uncommon,Clothing,Head
 Novice Robes,Clothing/Body/Adept_Robes.png,Uncommon,Clothing,Body
@@ -434,14 +434,14 @@ Pale Guard's Shield,Armor/Shield/Pale_Guards_Shield.png,Common,Armor,Shield
 Party Boots,Clothing/Feet/College_Boots.png,Uncommon,Clothing,Feet
 Party Clothes,Clothing/Body/Emperors_Robes.png,Uncommon,Clothing,Body
 Penitus Oculatus Armor,Armor/Body/Penitus_Oculatus_Armor.png,Rare,Armor,Body
-Penitus Oculatus Boots,Armor/Feet/Imperial_Light_Boots_2.png,Rare,Armor,Feet
-Penitus Oculatus Bracers,Armor/Hands/Imperial_Light_Bracers_2.png,Rare,Armor,Hands
+Penitus Oculatus Boots,Armor/Feet/Imperial_Light_Boots.png,Rare,Armor,Feet
+Penitus Oculatus Bracers,Armor/Hands/Imperial_Light_Bracers.png,Rare,Armor,Hands
 Penitus Oculatus Helmet,Armor/Head/Imperial_Officers_Helmet.png,Rare,Armor,Head
-Phantom Sword,Weapons/Sword/Ghostblade_2.png,Epic,Weapons,Sword
+Phantom Sword,Weapons/Sword/Ghostblade.png,Epic,Weapons,Sword
 Pickaxe,Weapons/War Axe/Pickaxe.png,Common,Weapons,War Axe
 Poacher's Axe,Weapons/War Axe/Poachers_Axe.png,Common,Weapons,War Axe
 Practice Arrow,Weapons/Arrow/Practice_Arrow.png,Common,Weapons,Arrow
-Predator's Grace,Armor/Feet/Boots_of_the_Old_Gods_2.png,Uncommon,Armor,Feet
+Predator's Grace,Armor/Feet/Boots_of_the_Old_Gods.png,Uncommon,Armor,Feet
 Prisoner's Cuffs,Clothing/Body/Prisoners_Cuffs.png,Uncommon,Clothing,Body
 Queen Freydis's Sword,Weapons/Sword/Queen_Freydiss_Sword.png,Common,Weapons,Sword
 Raerek's Inscribed Amulet of Talos,Jewelry/Amulet/Amulet_of_Julianos.png,Rare,Jewelry,Amulet
@@ -481,15 +481,15 @@ Shield of Solitude,Armor/Shield/Shield_of_Solitude.png,Mythic,Armor,Shield
 Shield of Ysgramor,Armor/Shield/Shield_of_Ysgramor.png,Mythic,Armor,Shield
 Shiv,Weapons/Dagger/Shiv.png,Common,Weapons,Dagger
 Shoes,Clothing/Feet/Boots.png,Uncommon,Clothing,Feet
-Shrouded Armor,Armor/Body/Ancient_Shrouded_Armor_2.png,Epic,Armor,Body
-Shrouded Boots,Armor/Feet/Ancient_Shrouded_Boots_2.png,Epic,Armor,Feet
-Shrouded Cowl,Armor/Head/Ancient_Shrouded_Cowl_2.png,Epic,Armor,Head
-Shrouded Cowl Maskless,Armor/Head/Ancient_Shrouded_Cowl_2.png,Epic,Armor,Head
-Shrouded Gloves,Armor/Hands/Ancient_Shrouded_Gloves_2.png,Epic,Armor,Hands
-Shrouded Hand Wraps,Armor/Hands/Ancient_Shrouded_Gloves_2.png,Epic,Clothing,Hands
-Shrouded Hood,Armor/Head/Ancient_Shrouded_Cowl_2.png,Epic,Clothing,Head
-Shrouded Robes,Armor/Body/Ancient_Shrouded_Armor_2.png,Epic,Clothing,Body
-Shrouded Shoes,Armor/Feet/Ancient_Shrouded_Boots_2.png,Epic,Clothing,Feet
+Shrouded Armor,Armor/Body/Ancient_Shrouded_Armor.png,Epic,Armor,Body
+Shrouded Boots,Armor/Feet/Ancient_Shrouded_Boots.png,Epic,Armor,Feet
+Shrouded Cowl,Armor/Head/Ancient_Shrouded_Cowl.png,Epic,Armor,Head
+Shrouded Cowl Maskless,Armor/Head/Ancient_Shrouded_Cowl.png,Epic,Armor,Head
+Shrouded Gloves,Armor/Hands/Ancient_Shrouded_Gloves.png,Epic,Armor,Hands
+Shrouded Hand Wraps,Armor/Hands/Ancient_Shrouded_Gloves.png,Epic,Clothing,Hands
+Shrouded Hood,Armor/Head/Ancient_Shrouded_Cowl.png,Epic,Clothing,Head
+Shrouded Robes,Armor/Body/Ancient_Shrouded_Armor.png,Epic,Clothing,Body
+Shrouded Shoes,Armor/Feet/Ancient_Shrouded_Boots.png,Epic,Clothing,Feet
 Silver Amethyst Ring,Jewelry/Ring/Nightweavers_Band.png,Uncommon,Jewelry,Ring
 Silver and Emerald Necklace,Jewelry/Amulet/Silver_Emerald_Necklace.png,Uncommon,Jewelry,Amulet
 Silver and Garnet Necklace,Jewelry/Amulet/Silver_Garnet_Necklace.png,Rare,Jewelry,Amulet
@@ -518,31 +518,31 @@ Solitude Guard's Armor,Armor/Body/Solitude_Guards_Armor.png,Common,Armor,Body
 Solitude Guard's Helmet,Armor/Head/Solitude_Guards_Helmet.png,Common,Armor,Head
 Solitude Guard's Shield,Armor/Shield/Solitude_Guards_Shield.png,Common,Armor,Shield
 Spellbreaker,Armor/Shield/Spellbreaker.png,Mythic,Armor,Shield
-Spider Control Rod,Weapons/Staff/Grand_Staff_of_Repulsion_2.png,Epic,Weapons,Staff
+Spider Control Rod,Weapons/Staff/Grand_Staff_of_Repulsion.png,Epic,Weapons,Staff
 Staff of Arcane Authority,Weapons/Staff/Gadnors_Staff_of_Charming.png,Epic,Weapons,Staff
 Staff of Banishing,Weapons/Staff/Staff_of_Banishing.png,Uncommon,Weapons,Staff
-Staff of Calm,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
-Staff of Chain Lightning,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
-Staff of Courage,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
+Staff of Calm,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
+Staff of Chain Lightning,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
+Staff of Courage,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
 Staff of Daedric Command,Weapons/Staff/Staff_of_Daedric_Command.png,Uncommon,Weapons,Staff
 Staff of Dread Zombies,Weapons/Staff/Staff_of_Dread_Zombies.png,Uncommon,Weapons,Staff
 Staff of Expulsion,Weapons/Staff/Staff_of_Banishing.png,Uncommon,Weapons,Staff
-Staff of Fear,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
-Staff of Fireball,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of Fireballs,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of Firebolts,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of Flames,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of Frenzy,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
+Staff of Fear,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
+Staff of Fireball,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of Fireballs,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of Firebolts,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of Flames,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of Frenzy,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
 Staff of Frostbite,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
-Staff of Fury,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
+Staff of Fury,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
 Staff of Hag's Wrath,Weapons/Staff/Eye_of_Melka.png,Epic,Weapons,Staff
 Staff of Ice Spikes,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
 Staff of Ice Storms,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
 Staff of Icy Spear,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
-Staff of Incineration,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of Inspiration,Weapons/Staff/Gadnors_Staff_of_Charming_2.png,Uncommon,Weapons,Staff
+Staff of Incineration,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of Inspiration,Weapons/Staff/Gadnors_Staff_of_Charming.png,Uncommon,Weapons,Staff
 Staff of Jyrik Gauldurson,Weapons/Staff/Dragon_Priest_Staff.png,Epic,Weapons,Staff
-Staff of Lightning Bolts,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
+Staff of Lightning Bolts,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
 Staff of Magelight,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
 Staff of Magnus,Weapons/Staff/Staff_of_Magnus.png,Mythic,Weapons,Staff
 Staff of Mending,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
@@ -551,18 +551,18 @@ Staff of Reanimation,Weapons/Staff/Staff_of_Dread_Zombies.png,Uncommon,Weapons,S
 Staff of Repulsion,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
 Staff of Revenants,Weapons/Staff/Staff_of_Dread_Zombies.png,Uncommon,Weapons,Staff
 Staff of Soul Trapping,Weapons/Staff/Staff_of_Daedric_Command.png,Uncommon,Weapons,Staff
-Staff of Soul Traps,Weapons/Staff/Staff_of_Daedric_Command_2.png,Epic,Weapons,Staff
-Staff of Sparks,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
+Staff of Soul Traps,Weapons/Staff/Staff_of_Daedric_Command.png,Epic,Weapons,Staff
+Staff of Sparks,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
 Staff of Tandil,Weapons/Staff/Gadnors_Staff_of_Charming.png,Epic,Weapons,Staff
-Staff of the Familiar,Weapons/Staff/Broken_Staff_2.png,Uncommon,Weapons,Staff
-Staff of the Flame Atronach,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
-Staff of the Flame Wall,Weapons/Staff/Eye_of_Melka_2.png,Uncommon,Weapons,Staff
+Staff of the Familiar,Weapons/Staff/Broken_Staff.png,Uncommon,Weapons,Staff
+Staff of the Flame Atronach,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
+Staff of the Flame Wall,Weapons/Staff/Eye_of_Melka.png,Uncommon,Weapons,Staff
 Staff of the Frost Atronach,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
 Staff of the Frost Wall,Weapons/Staff/Staff_of_Frostbite.png,Uncommon,Weapons,Staff
 Staff of the Healing Hand,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
-Staff of the Storm Atronach,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
-Staff of the Storm Wall,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
-Staff of Thunderbolts,Weapons/Staff/Hevnoraaks_Staff_2.png,Uncommon,Weapons,Staff
+Staff of the Storm Atronach,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
+Staff of the Storm Wall,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
+Staff of Thunderbolts,Weapons/Staff/Hevnoraaks_Staff.png,Uncommon,Weapons,Staff
 Staff of Turning,Weapons/Staff/Grand_Staff_of_Repulsion.png,Uncommon,Weapons,Staff
 Staff of Vanquishment,Weapons/Staff/Staff_of_Banishing.png,Uncommon,Weapons,Staff
 Staff of Zombies,Weapons/Staff/Staff_of_Dread_Zombies.png,Uncommon,Weapons,Staff
@@ -583,8 +583,8 @@ Steel Plate Armor,Armor/Body/Steel_Plate_Armor.png,Rare,Armor,Body
 Steel Plate Boots,Armor/Feet/Steel_Plate_Boots.png,Rare,Armor,Feet
 Steel Plate Gauntlets,Armor/Hands/Steel_Plate_Gauntlets.png,Rare,Armor,Hands
 Steel Plate Helmet,Armor/Head/Steel_Plate_Helmet.png,Rare,Armor,Head
-Steel Shield,Armor/Shield/Hrolfdirs_Shield_2.png,Common,Armor,Shield
-Steel Shin Boots,Armor/Feet/Steel_Boots_2.png,Uncommon,Armor,Feet
+Steel Shield,Armor/Shield/Hrolfdirs_Shield.png,Common,Armor,Shield
+Steel Shin Boots,Armor/Feet/Steel_Boots.png,Uncommon,Armor,Feet
 Steel Sword,Weapons/Sword/Blade_of_Falkreath.png,Common,Weapons,Sword
 Steel War Axe,Weapons/War Axe/Axe_of_Eastmarch.png,Common,Weapons,War Axe
 Steel Warhammer,Weapons/Warhammer/Steel_Warhammer.png,Common,Weapons,Warhammer
@@ -595,7 +595,7 @@ Stormcloak Officer Boots,Armor/Feet/Stormcloak_Officer_Boots.png,Rare,Armor,Feet
 Stormcloak Officer Bracers,Armor/Hands/Stormcloak_Officer_Bracers.png,Rare,Armor,Hands
 Stormcloak Officer Helmet,Armor/Head/Stormcloak_Officer_Helmet.png,Rare,Armor,Head
 Stormcloak Officer's Helmet,Armor/Head/Stormcloak_Officer_Helmet.png,Rare,Armor,Head
-Strange Amulet,Jewelry/Amulet/Necromancer_Amulet_2.png,Rare,Jewelry,Amulet
+Strange Amulet,Jewelry/Amulet/Necromancer_Amulet.png,Rare,Jewelry,Amulet
 Studded Armor,Armor/Body/Studded_Armor.png,Common,Armor,Body
 Studded Imperial Armor,Armor/Body/Imperial_Studded_Armor.png,Common,Armor,Body
 Supple Ancient Nord Bow,Weapons/Bow/Supple_Ancient_Nord_Bow.png,Rare,Weapons,Bow
@@ -615,14 +615,14 @@ The Longhammer,Weapons/Warhammer/The_Longhammer.png,Uncommon,Weapons,Warhammer
 The Pale Blade,Weapons/Sword/The_Pale_Blade.png,Mythic,Weapons,Sword
 The Rueful Axe,Weapons/Battleaxe/The_Rueful_Axe.png,Mythic,Weapons,Battleaxe
 The Woodsman's Friend,Weapons/Battleaxe/The_Woodsmans_Friend.png,Common,Weapons,Battleaxe
-Thieves Guild Armor,Armor/Body/Linwes_Armor_2.png,Rare,Armor,Body
+Thieves Guild Armor,Armor/Body/Linwes_Armor.png,Rare,Armor,Body
 Thieves Guild Armor (Improved),Armor/Body/Linwes_Armor.png,Epic,Armor,Body
-Thieves Guild Boots,Armor/Feet/Linwes_Boots_2.png,Rare,Armor,Feet
+Thieves Guild Boots,Armor/Feet/Linwes_Boots.png,Rare,Armor,Feet
 Thieves Guild Boots (Improved),Armor/Feet/Linwes_Boots.png,Epic,Armor,Feet
-Thieves Guild Gloves,Armor/Hands/Linwes_Gloves_2.png,Rare,Armor,Hands
+Thieves Guild Gloves,Armor/Hands/Linwes_Gloves.png,Rare,Armor,Hands
 Thieves Guild Gloves (Improved),Armor/Hands/Linwes_Gloves.png,Epic,Armor,Hands
 Thieves Guild Hood,Armor/Head/Leather_Hood.png,Rare,Armor,Head
-Thieves Guild Hood (Improved),Armor/Head/Leather_Hood_2.png,Epic,Armor,Head
+Thieves Guild Hood (Improved),Armor/Head/Leather_Hood.png,Epic,Armor,Head
 Trollsbane,Weapons/Warhammer/Trollsbane.png,Common,Weapons,Warhammer
 Tsun's Battleaxe,Weapons/Battleaxe/Tsuns_Battleaxe.png,Common,Weapons,Battleaxe
 Tumblerbane Gloves,Armor/Hands/Gloves_of_the_Pugilist.png,Uncommon,Armor,Hands
@@ -652,9 +652,9 @@ Wolf Gauntlets,Armor/Hands/Wolf_Gauntlets.png,Rare,Armor,Hands
 Wolf Helmet,Armor/Head/Wolf_Helmet.png,Rare,Armor,Head
 Woodcutter's Axe,Weapons/War Axe/Woodcutters_Axe.png,Common,Weapons,War Axe
 Wooden Mask,Armor/Head/Wooden_Mask.png,Mythic,Armor,Head
-Worn Shrouded Armor,Armor/Body/Ancient_Shrouded_Armor_3.png,Uncommon,Armor,Body
-Worn Shrouded Boots,Armor/Feet/Ancient_Shrouded_Boots_3.png,Uncommon,Armor,Feet
-Worn Shrouded Cowl,Armor/Head/Ancient_Shrouded_Cowl_3.png,Uncommon,Armor,Head
-Worn Shrouded Gloves,Armor/Hands/Ancient_Shrouded_Gloves_3.png,Uncommon,Armor,Hands
+Worn Shrouded Armor,Armor/Body/Ancient_Shrouded_Armor.png,Uncommon,Armor,Body
+Worn Shrouded Boots,Armor/Feet/Ancient_Shrouded_Boots.png,Uncommon,Armor,Feet
+Worn Shrouded Cowl,Armor/Head/Ancient_Shrouded_Cowl.png,Uncommon,Armor,Head
+Worn Shrouded Gloves,Armor/Hands/Ancient_Shrouded_Gloves.png,Uncommon,Armor,Hands
 Wuuthrad,Weapons/Battleaxe/Wuuthrad.png,Mythic,Weapons,Battleaxe
 Yisra's Necklace,Jewelry/Amulet/Amulet_of_Julianos.png,Rare,Jewelry,Amulet

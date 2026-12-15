@@ -6,6 +6,35 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-16: Rarity guide, frame design and the Northglass icon pack (unverified in game)
+
+The owner sent a rarity guide (`docs/Skyrim-Rarity-Guide.txt`), a frame design (white edge, dark inset,
+rarity colour behind transparent art, star upper left, numeral lower right) and the Northglass pack.
+
+- Northglass: 659 names, 434 distinct pictures. 254 are new transparent illustrations; 180 are the old Skyrim
+  Weapon Icons weapons with a flat, slightly noisy tier background baked in. Took the background out:
+  background-coloured regions of 40+ pixels (so a bow's inside clears too), and a 2-pixel edge band
+  un-mixed from the old colour. Checked on all six colours, grey steel on grey included. Shipped at
+  256 px (about 22 MB); 192 px was smaller but soft on 4K boxes.
+- Rarity follows the guide's order. Its material list leaves some base-game materials out; placed
+  by stats: scaled and falmer Rare, wood and forsworn Common. DLC materials other than dragonbone
+  (stalhrim, Nordic carved, chitin, bonemold, Dawnguard, vampire) aren't in the guide or the pack, so
+  they come out Unclassified, as the guide says for unknown gear. One line each in `MATERIALS` if wanted.
+- The pack's own tiers disagree with the guide in places (it has Chillrend and glass as Mythic and
+  Rare); the guide wins. The pack's tier is used only where no material applies: clothing, jewellery,
+  staves.
+- Mythic list (rarity.csv): the guide's three plus the other equippable Daedric artifacts. Matched by
+  the base item's English name. Unverified with a translated game.
+- Quality: item health against `fHealthDataValue1-6` (UESP: 1.1 Fine ... 1.6 Legendary); read at
+  first use and logged as `[Rarity] quality thresholds`. Higher than VI shows VI, as the guide asks.
+- Card damage and armour come from `PlayerCharacter::GetDamage/GetArmorValue` on a temporary entry
+  holding just that copy, so tempering, skill and perks count. Unverified that they match the
+  inventory's numbers; the card compares them with the equipped copy's (▲ / ▼).
+- Palette: the frame design's (teal Rare, blue Epic, purple Legendary). The guide's alternative (blue,
+  purple, orange) is three CSS variables in `style.css`.
+- The favourite mark is now a gold heart in the upper right, as the star in the upper left means
+  enchanted. Empty boxes keep their slot glyphs; filled ones no longer show them in the corner.
+
 ## 2026-12-15: First in-game look at the mockup screen (verified), and the owner's changes
 
 The owner tried iteration 5's build in-game and liked it. Their notes, and what changed:

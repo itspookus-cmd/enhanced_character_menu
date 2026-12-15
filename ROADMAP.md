@@ -53,6 +53,9 @@ Unchecked items above were not tested in-game yet.
 - [ ] Armour rating and health / magicka / stamina beside the right column; DRAGONBORN banner under the character
 - [ ] Footer: carry weight, gold; E equips, F favourites, R holds the card, Esc closes
 - [ ] The menu's own bottom bar hides under the footer, and comes back with the item list
+- [ ] Rarity per the owner's guide (exceptions, material, pack tier, Unclassified); quality numerals I-VI; enchanted star
+- [ ] The owner's frame design on every tile; Northglass pictures for the base game's equipment
+- [ ] Card: rarity and quality in words, damage or armour as the inventory shows it, change against the equipped item
 
 ## Later
 

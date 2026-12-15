@@ -45,7 +45,15 @@
 		"Amulet": svg('<path d="M5 3c1 6 4 9.5 7 10.5 3-1 6-4.5 7-10.5"/><path d="M12 13.5 15.2 17 12 21l-3.2-4z"/>'),
 		"Ring": svg('<circle cx="12" cy="14.5" r="6"/><path d="M9.3 6.4 12 3.5l2.7 2.9L12 8.8z"/>'),
 	};
-	const STAR = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.5l-6 3.3 1.3-6.7-5-4.6 6.8-.8z"/></svg>';
+	// the favourite mark, and the enchantment star from the owner's frame design
+	const HEART = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C5 15.5 2 12 2 8.2 2 5.3 4.3 3 7.1 3 9 3 10.8 4 12 5.7 13.2 4 15 3 16.9 3 19.7 3 22 5.3 22 8.2 22 12 19 15.5 12 21z"/></svg>';
+	const ENCH = '<svg viewBox="0 0 8 8" aria-hidden="true"><path d="M.5 4H7.5M4 .5V7.5M1.5 1.5 6.5 6.5M6.5 1.5 1.5 6.5"/></svg>';
+
+	// rarity names by the plugin's tier number (ItemInfo::Tier), and smithing quality numerals
+	const TIERS = ["Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Unclassified"];
+	const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"];
+	const tierOf = (t) => (t >= 0 && t <= 6 ? t : 6);
+	const rarityText = (item) => TIERS[tierOf(item.tier)] + (item.quality > 0 ? " " + ROMAN[Math.min(6, item.quality)] : "");
 
 	const screen = $("#screen");
 	const boxesRoot = $("#boxes");
@@ -124,7 +132,8 @@
 		return "../../" + path.split("/").map(encodeURIComponent).join("/");
 	}
 
-	// ---- a tile's look: the item on its tier's colour, its name until there's a picture, or the empty slot's glyph
+	// ---- a tile's look, the owner's frame design: the rarity colour behind the transparent picture (or the name until
+	// there's a picture), the enchantment star upper left, the quality numeral lower right. an empty box shows its glyph
 
 	function fillTile(tile, item, opts) {
 		tile.textContent = "";
@@ -134,22 +143,28 @@
 			if (opts.glyph) tile.insertAdjacentHTML("beforeend", `<div class="glyph">${opts.glyph}</div>`);
 			return;
 		}
-		tile.classList.add("filled", "t" + (item.tier || 0));
+		tile.classList.add("filled", "r" + tierOf(item.tier));
+		const art = el("div", "art");
+		tile.appendChild(art);
 		if (state.layout.showIcons && item.icon) {
-			const img = el("img", "icon");
+			const img = el("img");
 			img.src = iconUrl(item.icon);
 			img.onerror = () => {
 				img.remove();
-				addName(tile, item.name);
+				addName(art, item.name);
 			};
-			tile.appendChild(img);
+			art.appendChild(img);
 		} else {
-			addName(tile, item.name);
+			addName(art, item.name);
 		}
-		if (opts.glyph) tile.insertAdjacentHTML("beforeend", `<div class="glyph">${opts.glyph}</div>`);
+		if (item.enchanted) {
+			tile.classList.add("enchanted");
+			tile.insertAdjacentHTML("beforeend", `<div class="ench">${ENCH}</div>`);
+		}
+		if (item.quality > 0) tile.appendChild(el("div", "numeral", ROMAN[Math.min(6, item.quality)]));
 		if (opts.kind) tile.appendChild(el("div", "kind", opts.kind));
-		if (opts.count > 1) tile.appendChild(el("div", "count", String(opts.count)));
-		if (opts.favorite) tile.insertAdjacentHTML("beforeend", `<div class="fav">${STAR}</div>`);
+		else if (opts.count > 1) tile.appendChild(el("div", "count", String(opts.count)));
+		if (opts.favorite) tile.insertAdjacentHTML("beforeend", `<div class="fav">${HEART}</div>`);
 		if (opts.equipped) tile.classList.add("equipped");
 	}
 
@@ -176,7 +191,10 @@
 	function equippedItem(box) {
 		if (!box.name) return null;
 		const c = boxCandidate(box);
-		return { name: box.name, tier: box.tier, icon: box.icon, formID: box.formID, listIndex: box.listIndex, favorite: !!(c && c.favorite) };
+		return {
+			name: box.name, tier: box.tier, quality: box.quality, enchanted: box.enchanted, icon: box.icon,
+			formID: box.formID, listIndex: box.listIndex, favorite: !!(c && c.favorite),
+		};
 	}
 
 	function othersCount(box) {
@@ -191,7 +209,7 @@
 		state.boxes.forEach((box, i) => {
 			const tile = el("div", "tile");
 			const label = el("div", "label " + (box.left ? "left" : "right"));
-			label.append(el("div", "item"), el("div", "slot"), el("div", "more"));
+			label.append(el("div", "item"), el("div", "rarity"), el("div", "slot"), el("div", "more"));
 			if (box.spare) {
 				// empty and inert for now
 				tile.classList.add("spare");
@@ -244,6 +262,7 @@
 			// the slot's name outside the column, centred on its box
 			t.label.classList.toggle("hidden", !L.showLabels);
 			$(".item", t.label).textContent = box.name || "";
+			$(".rarity", t.label).textContent = item ? rarityText(item) : "";
 			$(".slot", t.label).textContent = box.available ? box.label : box.note || box.label;
 			const n = box.available ? othersCount(box) : 0;
 			const more = $(".more", t.label);
@@ -483,11 +502,19 @@
 		return formID + ":" + listIndex;
 	}
 
+	const asked = new Set(); // cards asked for since the last state, so each is asked once
+
+	function askCard(formID, listIndex) {
+		const key = cardKey(formID, listIndex);
+		if (cards.has(key) || asked.has(key)) return;
+		asked.add(key);
+		send(`card ${formID} ${listIndex}`);
+	}
+
 	function showCard(item, box, hint) {
 		if (pinned) return; // R holds it
 		cardFor = { formID: item.formID, listIndex: item.listIndex, box: box, hint: hint, item: item };
-		const key = cardKey(item.formID, item.listIndex);
-		if (!cards.has(key)) send(`card ${item.formID} ${item.listIndex}`);
+		askCard(item.formID, item.listIndex);
 		renderCard();
 	}
 
@@ -497,14 +524,26 @@
 		card.classList.add("hidden");
 	}
 
-	const BARS = { Damage: 30, Armor: 50 };
+	const BARS = { Damage: 30, Armor: 60 };
+
+	// the box's equipped copy's card, to compare a grid item's damage or armour with; null if it's the equipped one
+	function compareCard() {
+		if (!cardFor || !state) return null;
+		const box = state.boxes[cardFor.box];
+		if (!box || !box.name) return null;
+		if (box.formID === cardFor.formID && box.listIndex === cardFor.listIndex) return null;
+		askCard(box.formID, box.listIndex);
+		return cards.get(cardKey(box.formID, box.listIndex)) || null;
+	}
 
 	function renderCard() {
 		if (!cardFor || !state) return;
 		const item = cardFor.item;
 		const data = cards.get(cardKey(cardFor.formID, cardFor.listIndex));
-		const tier = data ? data.tier : item.tier || 0;
-		card.className = "t" + tier + (pinned ? " pinned" : "");
+		const tier = tierOf(data ? data.tier : item.tier);
+		const quality = data ? data.quality : item.quality || 0;
+		const enchanted = data ? data.enchanted : !!item.enchanted;
+		card.className = "r" + tier + (pinned ? " pinned" : "");
 		card.textContent = "";
 
 		const head = el("div", "head");
@@ -518,15 +557,30 @@
 		words.appendChild(el("div", "title", data ? data.name || item.name : item.name));
 		const type = el("div", "type");
 		type.appendChild(el("span", "", data ? data.type || "" : ""));
-		type.appendChild(el("span", "", data ? data.tierName : ""));
+		type.appendChild(el("span", "", rarityText({ tier, quality })));
 		words.appendChild(type);
 		head.appendChild(words);
 		card.appendChild(head);
 
 		const body = el("div", "body");
+		if (quality > 0 || enchanted) {
+			const line = el("div", "quality");
+			// "Quality", so its Legendary isn't read as the rarity's
+			line.appendChild(el("span", "", quality > 0 ? `Quality: ${data ? data.qualityName : ""} (${ROMAN[Math.min(6, quality)]})` : "Unimproved"));
+			if (enchanted) {
+				const word = el("span", "ench-word");
+				word.innerHTML = ENCH;
+				word.appendChild(document.createTextNode("Enchanted"));
+				line.appendChild(word);
+			}
+			body.appendChild(line);
+		}
 		if (data) {
+			const against = compareCard();
 			for (const [label, value] of data.stats) {
-				const row = el("div", "stat");
+				const delta = against && against.statLabel && against.statLabel === data.statLabel && label === data.statLabel
+					? Math.round(data.statValue - against.statValue) : null;
+				const row = el("div", "stat" + (delta !== null ? " compared" : ""));
 				row.appendChild(el("span", "", label));
 				const bar = el("div", BARS[label] ? "bar" : "");
 				if (BARS[label]) {
@@ -536,6 +590,11 @@
 				}
 				row.appendChild(bar);
 				row.appendChild(el("b", "", value));
+				if (delta !== null) {
+					// beside the equipped one: better, worse, or the same
+					const cls = delta > 0 ? "up" : delta < 0 ? "down" : "same";
+					row.appendChild(el("span", "delta " + cls, delta > 0 ? `\u25B2${delta}` : delta < 0 ? `\u25BC${-delta}` : "="));
+				}
 				body.appendChild(row);
 			}
 			for (const effect of data.effects) {
@@ -653,6 +712,7 @@
 			closeGrid();
 			hideCard();
 			cards.clear();
+			asked.clear();
 		}
 	});
 
@@ -667,6 +727,7 @@
 		}
 		if (tiles.length !== state.boxes.length) buildBoxes();
 		cards.clear(); // an equip can change what a copy is
+		asked.clear();
 		// a hovered grid cell's item may have changed (equipped, favourited): find it again in the new state
 		if (hovered && hovered.item) {
 			const box = state.boxes[hovered.box];
@@ -676,7 +737,7 @@
 		renderBoxes();
 		if (openBox >= 0) renderGrid();
 		if (cardFor) {
-			send(`card ${cardFor.formID} ${cardFor.listIndex}`);
+			askCard(cardFor.formID, cardFor.listIndex);
 			renderCard();
 		}
 	}
@@ -690,7 +751,7 @@
 			return;
 		}
 		cards.set(cardKey(data.formID, data.listIndex), data);
-		if (cardFor && cardFor.formID === data.formID && cardFor.listIndex === data.listIndex) renderCard();
+		if (cardFor) renderCard(); // its own card, or the equipped one it's compared with
 	}
 
 	// the plugin's per-frame work rides on the page's frames while the page holds the input

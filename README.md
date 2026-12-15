@@ -44,21 +44,40 @@ inventory: `Data/Magelight/EnhancedCharacterMenu/views/screen/` (`index.html`, `
 The plugin sends it what's equipped and carries out what it asks. Open `index.html` in a browser to see
 it with made-up gear (`demo.js`, not shipped).
 
-Tiles are Destiny's: the item's picture on its tier's colour. Six tiers, as in the icon pack:
-**Mythic** (yellow), **Legendary** (purple), **Epic** (blue), **Rare** and **Uncommon** (green),
-**Common** (grey). An item takes the tier of the folder its picture is in; anything else is tiered by
-material: Daedric artifacts, shouts and master spells Mythic; daedric and dragon Legendary; ebony and
-stalhrim Epic; glass, Nordic, Blades, honed, Dawnguard and crossbows Rare; orcish, dwarven, elven,
-falmer, silver and the like Uncommon; the rest Common. Hovering a tile shows its card: name, tier and
-type, damage or armour, weight, value, its enchantment's effects and its description.
+Tiles follow the owner's Destiny-style frame design: a thin white edge, a dark ring inside it, and the
+item's **rarity colour** behind its transparent picture. A star in the upper left means enchanted; a
+Roman numeral in the lower right is the smithing quality (Fine I ... Legendary VI). Hovering a tile
+shows its card: name, rarity and quality in words, type, damage or armour as the inventory shows them
+(with the change against what's equipped: ▲ better, ▼ worse), weight, value, effects, description.
+
+## Rarity
+
+From the owner's guide, `docs/Skyrim-Rarity-Guide.txt`. Six rarities: **Common** (grey), **Uncommon**
+(green), **Rare** (teal), **Epic** (blue), **Legendary** (purple), **Mythic** (gold), plus
+**Unclassified** (slate) for gear no rule places. For an item, the first that applies:
+
+1. **Hand-picked**, by the base item's name: `Data/Magelight/EnhancedCharacterMenu/rarity.csv` (the
+   artifacts as Mythic, Chillrend as Legendary). A custom name never changes rarity.
+2. **Daedric artifacts**: Mythic.
+3. **Material**, most specific first: steel plate Rare; daedric, dragonplate, dragonscale, dragonbone
+   Legendary; glass, ebony Epic; silver, dwarven, elven, orcish (and scaled, falmer) Rare; imperial,
+   steel, leather, Ancient Nord Uncommon; iron, hide, fur, studded (and wood, forsworn) Common.
+4. **The icon pack's tier** for the name, for clothing, jewellery and staves.
+5. Otherwise **Unclassified**.
+
+Spells and shouts keep their own scale. Enchantment never raises rarity. Grids sort Mythic to Common,
+then quality VI to unimproved, then by name.
 
 ## Item pictures: the icon pack
 
-Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. An item gets the picture named
-after it (`Daedric_Sword.png`, in any folder), or `icons/<plugin>/<form ID>.png`, or
-`icons/types/<type>.png`. Items without one show their name. The mod ships the owner's
-*Skyrim Weapon Icons* (250 weapons). See `icons/README.txt`; in game, *Item pictures > Write the icon
-list* writes `icon-list.csv`: every item, its tier and the picture it gets.
+Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. The mod ships the owner's
+*Northglass* pack: 659 base-game weapons, armour, clothing and jewellery (434 pictures, transparent,
+256 px). Its weapons from the earlier *Skyrim Weapon Icons* pack had their flat tier backgrounds
+taken out so the rarity colour shows behind them (`tools/northglass.py`). An item gets the picture
+its name has in `icons/Northglass/index.csv`, or a file named after it (`Daedric_Sword.png`, in any
+folder), or `icons/<plugin>/<form ID>.png`, or `icons/types/<type>.png`. Items without one show their
+name. See `icons/README.txt`; in game, *Item pictures > Write the icon list* writes `icon-list.csv`:
+every item, its rarity and the picture it gets.
 
 ## Using it
 
@@ -93,6 +112,9 @@ Set `-DMOD_ROOT=<your MO2 mod folder>` to have each build copied there.
 * **Fuzzles**: [FLICK](https://github.com/Fuzzlesz/FUCK_API), the camera API and settings UI.
 * **Severause**: [Magelight UI](https://github.com/Severause/MagelightUI) (MIT), which draws the page. Its API
   headers are in `src/Magelight/` with their licence.
+* **Northglass** icon pack and the rarity guide and frame design: the project owner. The weapon art
+  carried over from *Skyrim Weapon Icons* credits the Elder Scrolls Wiki; check its permissions
+  before a public release.
 * **maartenharms**: [Menu Studio](https://github.com/maartenharms/menu-studio), the studio background.
 * **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory), whose item
   type names the icon pack's fallbacks use.
