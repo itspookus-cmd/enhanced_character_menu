@@ -253,31 +253,16 @@ namespace ECM::Page
 			} else if (verb == "close") {
 				RequestCloseInventory({});  // Escape (the page has it) or Tab
 			} else if (verb == "menu") {
-				// the header's tabs
+				// the header's gear (the tabs are for show)
 				std::string which;
 				in >> which;
-				if (which == "inventory") {
-					screen->Toggle();  // the game's item list
-				} else if (which == "settings") {
+				if (which == "settings") {
 					screen->Toggle();  // the page lets go of the mouse; FLICK's settings open over the item list
 					FUCK::SetMenuOpen(true);
 				} else {
-					std::string_view menu;
-					if (which == "map") {
-						menu = RE::MapMenu::MENU_NAME;
-					} else if (which == "skills") {
-						menu = RE::StatsMenu::MENU_NAME;
-					} else if (which == "magic") {
-						menu = RE::MagicMenu::MENU_NAME;
-					} else if (which == "journal") {
-						menu = RE::JournalMenu::MENU_NAME;
-					}
-					if (menu.empty()) {
-						SetError(fmt::format("no menu called {}", which));
-						return;
-					}
-					// the inventory closes first; the menu opens when it's gone (TryOpenPending)
-					RequestCloseInventory(menu);
+					// Map, Skills, Inventory, Magic and Journal are for show for now (the owner's call, 2026-12-16: opening
+					// other menus from here misbehaved). RequestCloseInventory(menu) is the way back in when they return
+					logger::info("[Page] the {} tab does nothing yet", which);
 				}
 			} else if (verb == "ready") {
 				g_lastState.clear();  // send it all again

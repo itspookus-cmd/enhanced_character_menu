@@ -334,6 +334,7 @@
 		$("#bottom .coins").textContent = P.gold != null ? Number(P.gold).toLocaleString("en-US") : "";
 	}
 
+	// the gear: the header's tabs are for show for now
 	document.querySelectorAll("[data-menu]").forEach((b) =>
 		b.addEventListener("click", () => {
 			send(`menu ${b.dataset.menu}`);

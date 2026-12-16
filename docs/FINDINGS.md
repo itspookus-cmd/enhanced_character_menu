@@ -6,6 +6,20 @@ Mark anything not yet confirmed in-game as **unverified**.
 
 ---
 
+## 2026-12-16: Tabs for show; each weapon's best part in the frame
+
+- The header's tabs misbehaved in game (the owner: "a weird bug when navigating"). Decided with the
+  owner: Map, Skills, Inventory, Magic and Journal stay, for show only (no pointer events, no
+  commands). The gear still opens settings. The plugin's close-then-open machinery stays
+  (RequestCloseInventory with a menu) for when they come back.
+- Weapons zoomed further, on their best part (owner: swords the guard, axes the blade, and so on).
+  tools/northglass.py FOCUS: swords, greatswords and daggers have the guard in the middle of the frame
+  (the widest point in the grip's half, a little more blade than grip shown; 40%, 36% and 60% of the
+  length); axes, maces, warhammers and staffs have the head whole in the top-right corner (42% down
+  to 32% of the length); bows the grip in the middle (62%). Thin katanas zoom closer (26%) but hit
+  the source pictures' limit (3.3x their 300 px) and still read thin. A fork's "guard" is its handle.
+  Checked on contact sheets of every weapon. Pack about 33 MB.
+
 ## 2026-12-16: Owner's notes on the rarity build (in game)
 
 - Pictures too small, weapons hard to see (verified). The pack's art filled about 77% of its square;

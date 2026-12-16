@@ -2,7 +2,8 @@
 
 A Destiny-style character screen for Skyrim Special Edition and Anniversary Edition.
 When the inventory opens, your character stands dead centre with their whole body in
-view, under a header with your name, race, level and XP, and over a footer with your carry
+view, under a header with your name, race, level and XP (the Map, Skills, Inventory, Magic and
+Journal tabs are for show for now; the gear opens settings), and over a footer with your carry
 weight and gold. Six equipment boxes sit on each side:
 
 | Left: weapons & combat | Right: armour & wearables |
@@ -74,7 +75,8 @@ Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. The mod ships 
 *Northglass* pack: 659 base-game weapons, armour, clothing and jewellery (434 pictures, transparent,
 256 px). Its weapons from the earlier *Skyrim Weapon Icons* pack had their flat tier backgrounds
 taken out so the rarity colour shows behind them. Armour and jewellery are trimmed to fill the frame;
-weapons sit on the diagonal, tip or head to the top right, zoomed on that end (`tools/northglass.py`). An item gets the picture
+weapons sit on the diagonal, tip or head to the top right, zoomed on their best part: a sword's guard,
+an axe's blade, a mace's or staff's head, a bow's grip (`tools/northglass.py`). An item gets the picture
 its name has in `icons/Northglass/index.csv`, or a file named after it (`Daedric_Sword.png`, in any
 folder), or `icons/<plugin>/<form ID>.png`, or `icons/types/<type>.png`. Items without one show their
 name. See `icons/README.txt`; in game, *Item pictures > Write the icon list* writes `icon-list.csv`:

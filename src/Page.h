@@ -13,7 +13,7 @@
 //   frame                        once per animation frame, so the main-thread work runs while the page holds the input
 //   equip <box> <formID> <list>  / unequip <box> <formID> <list> / favorite <box> <formID> <list> (toggles it)
 //   card <formID> <list>
-//   menu <map|skills|magic|journal|inventory|settings>   the header's tabs
+//   menu settings                the header's gear (Map, Skills, Inventory, Magic and Journal are for show for now)
 //   zoom <+1|-1>, close, ready
 //
 // While the page shows, it holds Magelight's UI mode: the cursor and keys go to it. Escape leaves UI mode, which closes

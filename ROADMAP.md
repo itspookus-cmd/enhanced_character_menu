@@ -45,7 +45,7 @@ Unchecked items above were not tested in-game yet.
 
 ## Iteration 5: the owner's mockup (in progress)
 
-- [x] Header: emblem, name, race and level, XP bar; tabs; settings (first in-game look liked)
+- [x] Header: emblem, name, race and level, XP bar; tabs; settings (first in-game look liked). Tabs for show only for now
 - [ ] Header kept clear of Menu Studio's buttons in the top-right corner
 - [ ] Left: power, right hand, left hand, three spare boxes (empty, no function yet). Right: head, chest, hands, feet, amulet, ring
 - [ ] The gold corners stay on the box last hovered

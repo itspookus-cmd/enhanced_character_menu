@@ -121,22 +121,23 @@ button {
 	padding-right: calc(30 * var(--s));
 	align-self: stretch;
 }
-#tabs button {
+#tabs span {
+	display: flex;
+	align-items: center;
 	position: relative;
 	font-size: calc(12.5 * var(--s));
 	letter-spacing: 0.22em;
 	text-transform: uppercase;
 	color: rgba(225, 236, 240, 0.78);
-	transition: color 80ms;
+	pointer-events: none;  /* for show: the tabs don't open anything yet */
 }
-#tabs button:hover { color: #ffffff; }
 .narrow #tabs { gap: calc(16 * var(--s)); padding-right: calc(14 * var(--s)); }
-.narrow #tabs button { letter-spacing: 0.1em; font-size: calc(11 * var(--s)); }
+.narrow #tabs span { letter-spacing: 0.1em; font-size: calc(11 * var(--s)); }
 .narrow #top .who { min-width: 0; }
 .narrow #top .xp { width: calc(150 * var(--s)); }
 .narrow #bottom .keys { gap: calc(14 * var(--s)); }
-#tabs button.active { color: #ffffff; font-weight: 600; cursor: default; }
-#tabs button.active::after {
+#tabs span.active { color: #ffffff; font-weight: 600; }
+#tabs span.active::after {
 	content: "";
 	position: absolute;
 	left: 0;

@@ -7,8 +7,9 @@ Usage: python3 -I northglass.py <unzipped Northglass folder> <output icons folde
   colour can sit behind them as the frame design asks. Antialiased edges are un-mixed from the old background.
 - Laid out to fill the frame (the owner's notes on the first in-game look: pictures too small, weapons hard to see):
   armour, clothing and jewellery are trimmed to their artwork and fitted with a small margin; weapons are turned onto the
-  diagonal with the tip or head in the top-right corner, and zoomed on that end (the blade, the axe or mace head, the
-  staff's head) so the grip runs off the bottom-left edge. Bows are shown whole on the diagonal; arrows just trimmed.
+  diagonal with the tip or head toward the top right and zoomed on their best part (FOCUS): a sword's or dagger's guard
+  in the middle of the frame, an axe's blade or a mace's or staff's head whole in the top-right corner, a bow's grip in
+  the middle. The rest runs off the corners. Arrows (quivers) are just trimmed.
 - Every picture is <size> square, keeping its transparency (scaled premultiplied, so edges don't darken).
 - index.csv lists every item name the pack names, its picture, and the pack's tier for it (the mod uses that tier
   only for items its rarity rules can't place by material, such as clothing and jewellery).
@@ -66,12 +67,20 @@ def unbake(path):
 
 
 MARGIN = 0.05  # of the square, kept clear round the artwork
-MAX_ZOOM = 2.4  # a weapon's head is shown at most this much bigger than its source pixels
+MAX_ZOOM = 3.3  # a weapon's best part is shown at most this much bigger than its 300 px source (thin katanas hit this)
 
-# how much of a weapon, from its tip or head down, fills the frame
-HIGHLIGHT = {
-    "Dagger": 0.9, "Sword": 0.74, "Greatsword": 0.66, "War Axe": 0.62, "Battleaxe": 0.56, "Mace": 0.6,
-    "Warhammer": 0.56, "Staff": 0.5, "Bow": 1.0,
+# each weapon kind's best part, the spotlight (the owner's notes: swords the guard, axes the blade, and so on), and how much
+# of the weapon's length the frame shows round it
+FOCUS = {
+    "Sword": ("guard", 0.40),
+    "Greatsword": ("guard", 0.36),
+    "Dagger": ("guard", 0.60),
+    "War Axe": ("head", 0.42),
+    "Battleaxe": ("head", 0.38),
+    "Mace": ("head", 0.40),
+    "Warhammer": ("head", 0.38),
+    "Staff": ("head", 0.32),
+    "Bow": ("middle", 0.62),  # the riser and grip, the limbs running off both corners
 }
 
 
@@ -106,13 +115,10 @@ def fit(img):
     return place(img, (x0, y0, x1, y1), scale, ((SIZE - w) / 2, (SIZE - h) / 2))
 
 
-def diagonal(img, kind):
-    """A weapon on the diagonal, tip or head to the top right, zoomed on that end."""
-    img = premul(img)
+def upright_to_diagonal(img):
+    """The weapon turned so its tip or head points to the top right."""
     a = np.asarray(img)[..., 3].astype(np.float32)
     ys, xs = np.nonzero(a > 128)
-    if len(xs) < 20:
-        return fit(img)
     c = np.array([xs.mean(), ys.mean()])
     cov = np.cov(np.vstack([xs - c[0], ys - c[1]]))
     axis = np.linalg.eigh(cov)[1][:, 1]
@@ -122,24 +128,80 @@ def diagonal(img, kind):
     head, tail = (ends[0], ends[1]) if ends[0][1] < ends[1][1] else (ends[1], ends[0])
     d = head - tail
     angle = np.degrees(np.arctan2(d[1], d[0]))  # image coordinates, y down
-    turned = img.rotate(angle + 45.0, resample=Image.BICUBIC, expand=True)  # counter-clockwise on screen
+    return img.rotate(angle + 45.0, resample=Image.BICUBIC, expand=True)  # counter-clockwise on screen
 
+
+def guard_at(along, across, lo, hi):
+    """Where along the weapon the guard is: its widest point in the grip's half (the bottom left), else a quarter up."""
+    bins = 80
+    edges = np.linspace(lo, hi, bins + 1)
+    widths = np.zeros(bins)
+    for i in range(bins):
+        sel = (along >= edges[i]) & (along < edges[i + 1])
+        if sel.sum() > 3:
+            q = across[sel]
+            widths[i] = np.percentile(q, 98) - np.percentile(q, 2)
+    widths = np.convolve(widths, np.ones(3) / 3, mode="same")
+    grip_half = widths[: bins // 2]
+    blade = np.median(widths[bins // 2:][widths[bins // 2:] > 0]) if (widths[bins // 2:] > 0).any() else 1.0
+    i = int(np.argmax(grip_half))
+    if grip_half[i] < 1.3 * blade:  # no clear guard: a quarter of the way up
+        return lo + 0.25 * (hi - lo)
+    return (edges[i] + edges[i + 1]) / 2
+
+
+def diagonal(img, kind):
+    """A weapon on the diagonal, tip or head to the top right, the frame on its best part."""
+    img = premul(img)
+    if (np.asarray(img)[..., 3] > 128).sum() < 20:
+        return fit(img)
+    turned = upright_to_diagonal(img)
     ta = np.asarray(turned)[..., 3]
     ys, xs = np.nonzero(ta > 8)
-    u = np.array([1.0, -1.0]) / np.sqrt(2.0)  # toward the top right
-    proj = xs * u[0] + ys * u[1]
-    keep = proj >= proj.max() - HIGHLIGHT.get(kind, 0.7) * (proj.max() - proj.min())
-    x0, y0, x1, y1 = xs[keep].min(), ys[keep].min(), xs[keep].max() + 1, ys[keep].max() + 1
+    u = np.array([1.0, -1.0]) / np.sqrt(2.0)  # along the weapon, toward the tip or head
+    v = np.array([1.0, 1.0]) / np.sqrt(2.0)   # across it
+    along = xs * u[0] + ys * u[1]
+    across = xs * v[0] + ys * v[1]
+    lo, hi = along.min(), along.max()
+    length = hi - lo
+    focus, share = FOCUS[kind]
+    window = share * length
     room = SIZE * (1 - 2 * MARGIN)
-    scale = min(room / max(x1 - x0, y1 - y0), MAX_ZOOM * SIZE / 300.0)
-    # the highlighted end's box against the top-right margin; the rest of the weapon runs off the bottom left
-    right, top = SIZE * (1 - MARGIN), SIZE * MARGIN
-    w, h = (x1 - x0) * scale, (y1 - y0) * scale
-    if w < room:  # narrower than the frame: centred on the diagonal instead of pinned right
-        right -= (room - w) / 2
-    if h < room:
-        top += (room - h) / 2
-    ox, oy = right - (x1 - x0) * scale - x0 * scale, top - y0 * scale
+
+    if focus == "head":
+        # the head in the top-right corner, whole; the shaft runs off the bottom left
+        keep = along >= hi - window
+        x0, y0, x1, y1 = xs[keep].min(), ys[keep].min(), xs[keep].max() + 1, ys[keep].max() + 1
+        scale = min(room / max(x1 - x0, y1 - y0), MAX_ZOOM * SIZE / 300.0)
+        right, top = SIZE * (1 - MARGIN), SIZE * MARGIN
+        w, h = (x1 - x0) * scale, (y1 - y0) * scale
+        if w < room:
+            right -= (room - w) / 2
+        if h < room:
+            top += (room - h) / 2
+        ox, oy = right - x1 * scale, top - y0 * scale
+    else:
+        # the guard (or a bow's grip) in the middle of the frame, a little more blade than grip; both ends run off the
+        # corners. the frame's diagonal holds the window along the weapon, and its width across must fit too
+        centre = guard_at(along, across, lo, hi) if focus == "guard" else (lo + hi) / 2
+        if focus == "guard":
+            centre += 0.12 * window  # toward the blade
+        sel = np.abs(along - centre) <= window / 2
+        diag = SIZE * np.sqrt(2.0) * (1 - 2 * MARGIN)
+        wide = np.percentile(across[sel], 99) - np.percentile(across[sel], 1) if sel.sum() > 10 else 1.0
+        if focus == "guard" and wide < 0.12 * length:
+            # a thin blade with a small guard (a katana): closer still, or it's a line across the frame
+            window = 0.26 * length
+            sel = np.abs(along - centre) <= window / 2
+            wide = np.percentile(across[sel], 99) - np.percentile(across[sel], 1) if sel.sum() > 10 else 1.0
+        scale = min(diag / window, 0.8 * diag / max(wide, 1.0), MAX_ZOOM * SIZE / 300.0)
+        # the point on the weapon's middle line at the window's centre goes to the frame's centre
+        mid = np.abs(along - centre) <= max(2.0, 0.04 * window)
+        cy = across[mid].mean() if mid.sum() else across.mean()
+        px = centre * u[0] + cy * v[0]
+        py = centre * u[1] + cy * v[1]
+        ox, oy = SIZE / 2 - px * scale, SIZE / 2 - py * scale
+
     full = turned.resize((max(1, round(turned.width * scale)), max(1, round(turned.height * scale))), Image.LANCZOS)
     canvas = Image.new("RGBa", (SIZE, SIZE), (0, 0, 0, 0))
     canvas.paste(full, (round(ox), round(oy)))
@@ -147,7 +209,7 @@ def diagonal(img, kind):
 
 
 def laid_out(img, row):
-    if row["category"] == "Weapons" and row["type"] in HIGHLIGHT:
+    if row["category"] == "Weapons" and row["type"] in FOCUS:
         return diagonal(img, row["type"])
     return fit(img)
 
