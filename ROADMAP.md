@@ -18,27 +18,47 @@ explains anything that goes wrong.
 
 Unchecked items above were not tested in-game yet.
 
-## Iteration 2: hover grids and equipping (in progress)
+## Iteration 2: hover grids and equipping (done, merged)
 
-- [ ] Hovering a box opens a grid on the column's outer side, as in Destiny, of everything that can go in that slot:
+- [x] Hovering a box opens a grid on the column's outer side, as in Destiny, of everything that can go in that slot:
       armour by slot, weapons/shields/torches/spells by hand, powers and shouts, rings
-- [ ] Tempered, enchanted and renamed copies show separately; stacks show a count
-- [ ] Click to equip, right-click to take off (in the grid, or on the box itself), through the game's own equip system
-- [ ] The grid stays open while the cursor moves into it, scrolls with the mouse wheel past a set number of rows
-- [ ] Count squares beside each box: one lit square per other item for that slot (up to 9)
-- [ ] Settings: grid columns, rows, cell size, count squares on/off
+- [x] Tempered, enchanted and renamed copies show separately; stacks show a count
+- [x] Click to equip, right-click to take off (in the grid, or on the box itself), through the game's own equip system
+- [x] The grid stays open while the cursor moves into it, scrolls with the mouse wheel past a set number of rows
+- [x] Count squares beside each box: one lit square per other item for that slot (up to 9)
+- [x] Settings: grid columns, rows, cell size, count squares on/off
 
-## Iteration 3: item images
+## Iteration 3: item images (replaced by iteration 4)
 
-- [ ] Photograph each item's 3D model with FLICK's model renderer and show it in its box and grid cell
-- [ ] Cache the images on disk so each item is only rendered once
-- [ ] Icons for things with no model: spells, powers, shouts
-- [ ] Gamepad navigation
+- [x] ~~FLICK renders, Grid Inventory's icons, posed renders, Grid Inventory's ink tiles~~: none looked
+      right in game, see FINDINGS
+
+## Iteration 4: the character screen as an HTML page in Magelight UI (in progress)
+
+- [ ] The page opens over the inventory with the character screen and gets the mouse; Esc and Tab close
+- [ ] Destiny-dark tiles in the tier's colour, both columns, slot names and "+N" counts
+- [ ] Hover grid on the outer side; click to equip, right-click to take off; the wheel scrolls it
+- [ ] Destiny card on hover: name, tier and type, stats with bars, enchantment effects, description
+- [ ] Mouse wheel zooms the camera outside the grid; G still switches to the item list and back
+- [ ] Icon pack: icons/<plugin>/<form ID>.png, icons/types/<type>.png; "Write the icon list" in the settings
+- [ ] The owner's icon pack (Skyrim Weapon Icons): found by item name, tier from its folder, its six tier colours
+
+## Iteration 5: the owner's mockup (in progress)
+
+- [x] Header: emblem, name, race and level, XP bar; tabs; settings (first in-game look liked). Tabs for show only for now
+- [ ] Header kept clear of Menu Studio's buttons in the top-right corner
+- [ ] Left: power, right hand, left hand, three spare boxes (empty, no function yet). Right: head, chest, hands, feet, amulet, ring
+- [ ] The gold corners stay on the box last hovered
+- [ ] Empty boxes show their slot's glyph: horned helm, cuirass, gauntlet, boot, amulet, ring
+- [ ] Armour rating and health / magicka / stamina beside the right column; DRAGONBORN banner under the character
+- [ ] Footer: carry weight, gold; E equips, F favourites, R holds the card, Esc closes
+- [ ] The menu's own bottom bar hides under the footer, and comes back with the item list
+- [ ] Rarity per the owner's guide (exceptions, material, pack tier, Unclassified); quality numerals I-VI; enchanted star
+- [ ] The owner's frame design on every tile; Northglass pictures for the base game's equipment
+- [ ] Card: rarity and quality in words, damage or armour as the inventory shows it, change against the equipped item
 
 ## Later
 
-- Ring 2: support multi-ring mods when one is installed (greyed out otherwise, as vanilla allows one ring)
-- Stats panel (armour rating, damage), Destiny's "power" equivalent
 - Menu Studio integration: a button on its action strip, and hiding the item preview through its API
 - Other menus Show Player In Inventory supports (barter, containers)
 - Transparent PNG export of the character
@@ -51,6 +71,7 @@ Unchecked items above were not tested in-game yet.
   character in vanilla menus. The item list is hidden while our screen shows.
 - **Camera**: Show Player In Inventory's FLICK camera session is resumable, so ours pauses it
   while the character screen shows and hands it back on close.
-- **Ring 2**: greyed out in vanilla, as the game allows one ring.
+- **Ring 2**: greyed out in vanilla, as the game allows one ring. Dropped in iteration 5 for the mockup's layout (one ring).
+- **Left column's last three boxes**: spare, empty and inert, use to be decided (they were bow, ammo and dagger for a day).
 - **Grid Inventory**: not supported, as it replaces the inventory menu.
 - **Runtimes**: SE 1.5.97 and AE 1.6.x in one DLL. AE 1.7 once tested. No VR.

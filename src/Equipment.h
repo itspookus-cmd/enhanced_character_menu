@@ -9,13 +9,15 @@ namespace ECM::Equipment
 		kPower,
 		kRightHand,
 		kLeftHand,
-		kRing1,
-		kRing2,
+		kSpare1,  // the left column's last three boxes: empty and inert for now, their use not yet decided
+		kSpare2,
+		kSpare3,
 		kHead,
-		kBody,
+		kChest,
 		kHands,
 		kFeet,
-		kNeck
+		kAmulet,
+		kRing
 	};
 
 	struct SlotInfo
@@ -31,16 +33,21 @@ namespace ECM::Equipment
 		{ Slot::kPower,     "Power",      true,  0 },
 		{ Slot::kRightHand, "Right Hand", true,  1 },
 		{ Slot::kLeftHand,  "Left Hand",  true,  2 },
-		{ Slot::kRing1,     "Ring",       true,  3 },
-		{ Slot::kRing2,     "Ring 2",     true,  4 },
+		{ Slot::kSpare1,    "",           true,  3 },
+		{ Slot::kSpare2,    "",           true,  4 },
+		{ Slot::kSpare3,    "",           true,  5 },
 		{ Slot::kHead,      "Head",       false, 0 },
-		{ Slot::kBody,      "Body",       false, 1 },
+		{ Slot::kChest,     "Chest",      false, 1 },
 		{ Slot::kHands,     "Hands",      false, 2 },
 		{ Slot::kFeet,      "Feet",       false, 3 },
-		{ Slot::kNeck,      "Neck",       false, 4 },
+		{ Slot::kAmulet,    "Amulet",     false, 4 },
+		{ Slot::kRing,      "Ring",       false, 5 },
 	} };
 
-	inline constexpr int ROWS = 5;
+	inline constexpr int ROWS = 6;
+
+	// a spare box shows as an empty square and does nothing
+	[[nodiscard]] constexpr bool IsSpare(Slot a_slot) { return a_slot == Slot::kSpare1 || a_slot == Slot::kSpare2 || a_slot == Slot::kSpare3; }
 
 	enum class Kind : std::uint8_t
 	{
@@ -58,13 +65,24 @@ namespace ECM::Equipment
 		std::int32_t listIndex = -1;  // which of the inventory entry's extra lists, -1 for the plain stack
 		Kind         kind      = Kind::kItem;
 		bool         equipped  = false;
+		std::string  icon;                // its picture's key (see Icons.h), empty for none
+		std::uint8_t tier      = 0;       // ItemInfo::Tier, the frame's colour
+		std::uint8_t quality   = 0;       // smithing quality, 0 unimproved to 6 Legendary (ItemInfo::QualityOf)
+		bool         enchanted = false;
+		bool         favorite  = false;   // in the game's favourites
 	};
 
 	struct SlotState
 	{
 		std::string            name;               // what's equipped, empty for nothing
 		RE::FormID             formID    = 0;
-		bool                   available = true;   // false for a slot the game doesn't have, e.g. a second ring in vanilla
+		std::string            icon;               // the equipped item's picture key (see Icons.h)
+		std::uint8_t           tier      = 0;      // ItemInfo::Tier of the equipped item
+		std::uint8_t           quality   = 0;      // the equipped copy's smithing quality
+		bool                   enchanted = false;
+		std::int32_t           listIndex = -1;     // the equipped copy's extra list, for its card
+		bool                   available = true;   // false for a slot the game doesn't have
+		std::int32_t           count     = 1;      // how many of it there are, e.g. arrows
 		std::string            note;               // why it's unavailable, or extra detail for the tooltip
 		std::vector<Candidate> candidates;         // everything that can go in this slot, equipped first
 
@@ -90,7 +108,8 @@ namespace ECM::Equipment
 	{
 		std::size_t box = 0;
 		Candidate   candidate;
-		bool        unequip = false;
+		bool        unequip  = false;
+		bool        favorite = false;  // toggle the favourite mark instead of equipping
 	};
 
 	// asks for an equip or unequip from any thread. it's carried out on the main thread by ProcessRequests()

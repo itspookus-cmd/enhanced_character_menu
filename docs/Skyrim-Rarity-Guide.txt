@@ -1,0 +1,115 @@
+SKYRIM DESTINY MENU
+Equipment rarity and enhancement guide
+Design proposal | Weapons, armor and shields
+
+READING AN ITEM
+
+A Steel Sword of Flames with an Exquisite improvement displays as
+Uncommon III. Its green background means steel, III means Exquisite,
+and the star in the upper-left corner means enchanted.
+
+If the player improves that same sword to Flawless, the label becomes
+Uncommon IV. The green background and enchantment star stay the same.
+
+1. CHOOSE THE BACKGROUND BY MATERIAL
+
+Use these starting groups for ordinary equipment. The six rarity names
+and colors are choices for this menu. Skyrim supplies the smithing grades.
+
+Common      Grey     Iron, hide, fur, studded
+Uncommon    Green    Steel, leather, Imperial, Ancient Nord
+Rare        Blue     Silver, Dwarven, Elven, Orcish, steel plate
+Epic        Purple   Glass, ebony
+Legendary   Orange   Daedric, dragonplate, dragonscale, dragonbone
+Mythic      Gold     Individually selected artifacts only
+
+Use the most specific match. Steel plate counts as Rare even though its
+name contains "steel". Dragonbone weapons belong to the Dawnguard add-on.
+
+Check for hand-picked exceptions before checking material. For example,
+classify Chillrend as Legendary even though ordinary glass gear is Epic.
+Reserve Mythic for exceptional artifacts such as Dawnbreaker, Ebony Mail
+and the Staff of Magnus. A custom name alone never changes rarity.
+
+2. CHOOSE THE NUMERAL BY CURRENT SMITHING QUALITY
+
+Unimproved     No numeral
+Fine           I
+Superior       II
+Exquisite      III
+Flawless       IV
+Epic           V
+Legendary      VI
+
+Read the current quality of each individual item. If an item goes straight
+from unimproved to Exquisite, show III immediately. Two copies of the same
+item can have different numerals. Items that cannot be improved have none.
+
+The word Legendary has two meanings. A plain Daedric Helmet is Legendary
+because of its material. An Iron Helmet improved to Skyrim's Legendary
+quality is Common VI. A Daedric Helmet at that same quality is Legendary VI.
+
+3. MARK ENCHANTMENTS SEPARATELY
+
+Show one star for an enchanted item, whether found or enchanted by the
+player. Keep the background and numeral unchanged. List the effects in
+the item details. Never raise an item's rarity for an enchantment.
+
+4. PLACE THE INFORMATION ON THE FRAME
+
+Outer edge       1 px white border with a 1 px dark inset
+Background       Rarity color behind the transparent artwork
+Center           36 x 36 px artwork area in the default 40 x 40 px frame
+Upper left       Enchantment star, only when applicable
+Lower right      White Roman numeral with a dark backing for contrast
+Selection        Highlight the outer edge without changing the background
+Item details     Full rarity, smithing quality, effects and stat comparison
+
+A player should be able to read the rarity name without relying on color.
+Show the change in damage or armor beside the currently equipped item so
+players can judge whether a lower-rarity item is a better fit.
+
+5. SORTING THE INVENTORY
+
+Suggested default within each equipment slot
+
+1. Sort from Mythic down to Common.
+2. Within each rarity, sort from VI down to I, then unimproved items.
+3. Break ties alphabetically by item name.
+
+For example, a Legendary I helmet sorts above an Epic VI helmet. That
+order describes rarity. Offer a separate sort by armor or damage for
+players comparing performance.
+
+6. EXAMPLES TO CHECK AGAINST
+
+Item                       Skyrim quality    Menu label       Star
+Iron Helmet                Unimproved        Common           No
+Steel Sword of Flames      Exquisite         Uncommon III     Yes
+Dwarven Shield             Superior          Rare II          No
+Ebony Armor                Flawless          Epic IV          No
+Daedric Helmet             Fine              Legendary I      No
+Dragonbone Sword           Legendary         Legendary VI     No
+Staff of Magnus            Not applicable    Mythic           Yes
+
+7. OPEN DECISIONS
+
+Beyond VI. Skyrim can grant extra improvements beyond its last named
+grade. For the first version, keep VI and show the actual stats. Consider
+VII and higher only if the menu can reliably distinguish those levels.
+
+Unknown gear. For an unfamiliar modded item, use a recognized material
+when available. Otherwise, use a neutral frame labeled Unclassified until
+a rarity is assigned. Keep it separate from Common.
+
+Palette. This guide uses the proposed blue, purple and orange progression
+for Rare, Epic and Legendary. The earlier HTML preview uses teal, blue and
+purple for those three tiers. The preview and mod remain unchanged.
+
+GAME REFERENCES
+
+Smithing grades and improvements beyond Legendary
+https://elderscrolls.fandom.com/wiki/Smithing_(Skyrim)
+
+Dragonbone weapons and Dawnguard
+https://wiki.eso-ui.com/index.php/Skyrim:Dragonbone_Sword

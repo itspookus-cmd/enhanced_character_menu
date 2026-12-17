@@ -2,15 +2,22 @@
 
 A Destiny-style character screen for Skyrim Special Edition and Anniversary Edition.
 When the inventory opens, your character stands dead centre with their whole body in
-view. Five equipment boxes sit on each side:
+view, under a header with your name, race, level and XP (the Map, Skills, Inventory, Magic and
+Journal tabs are for show for now; the gear opens settings), and over a footer with your carry
+weight and gold. Six equipment boxes sit on each side:
 
 | Left: weapons & combat | Right: armour & wearables |
 |---|---|
 | Equipped power / shout | Head (helmet, hood, circlet) |
-| Right hand | Body (cuirass, robes, clothing) |
+| Right hand | Chest (cuirass, robes, clothing) |
 | Left hand | Hands (gauntlets, gloves) |
-| Ring 1 | Feet (boots, shoes) |
-| Ring 2 | Neck (amulet, necklace) |
+| (spare, for later) | Feet (boots, shoes) |
+| (spare, for later) | Amulet (amulet, necklace) |
+| (spare, for later) | Ring |
+
+Your armour rating, health, magicka and stamina sit beside the right column. Hover a box for
+everything that fits it; click to equip, right-click to take off, E to equip, F to favourite,
+R to hold the item card.
 
 A hotkey switches between this screen and the normal item list. Box size, spacing and
 position, plus the camera's zoom, can all be changed in-game.
@@ -23,19 +30,66 @@ See [ROADMAP.md](ROADMAP.md) for what's built and what's next.
 * [SKSE64](https://skse.silverlock.org/)
 * [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444)
 * [Show Player In Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/178689): shows your character in the menu
-* [FLICK](https://www.nexusmods.com/skyrimspecialedition/mods/181603): the UI framework the boxes and settings are drawn with
+* [FLICK](https://www.nexusmods.com/skyrimspecialedition/mods/181603): the camera API and the settings page
+* [Magelight UI](https://github.com/Severause/MagelightUI) 1.8.0 or newer: draws the character screen, which is an HTML page
+* The Microsoft Visual C++ Redistributable 2015-2022 (x64), which Magelight needs
 * Recommended: [Menu Studio](https://www.nexusmods.com/skyrimspecialedition/mods/185362) for a studio background and lighting
 
 Not compatible with [Grid Inventory](https://www.nexusmods.com/skyrimspecialedition/mods/188733),
 which replaces the inventory menu entirely.
 
+## The page
+
+The boxes, the hover grid and the item card are one HTML page drawn by Magelight UI over the
+inventory: `Data/Magelight/EnhancedCharacterMenu/views/screen/` (`index.html`, `style.css`, `app.js`).
+The plugin sends it what's equipped and carries out what it asks. Open `index.html` in a browser to see
+it with made-up gear (`demo.js`, not shipped).
+
+Tiles follow the owner's Destiny-style frame design: a thin white edge, a dark ring inside it, and the
+item's **rarity colour** behind its transparent picture. A star in the upper left means enchanted; a
+Roman numeral in the lower right is the smithing quality (Fine I ... Legendary VI). Hovering a tile
+shows its card: name, rarity and quality in words, type, damage or armour as the inventory shows them
+(with the change against what's equipped: ▲ better, ▼ worse), weight, value, effects, description.
+
+## Rarity
+
+From the owner's guide, `docs/Skyrim-Rarity-Guide.txt`. Six rarities: **Common** (grey), **Uncommon**
+(green), **Rare** (teal), **Epic** (blue), **Legendary** (purple), **Mythic** (gold), plus
+**Unclassified** (slate) for gear no rule places. For an item, the first that applies:
+
+1. **Hand-picked**, by the base item's name: `Data/Magelight/EnhancedCharacterMenu/rarity.csv` (the
+   artifacts as Mythic, Chillrend as Legendary). A custom name never changes rarity.
+2. **Daedric artifacts**: Mythic.
+3. **Material**, most specific first: steel plate Rare; daedric, dragonplate, dragonscale, dragonbone
+   Legendary; glass, ebony Epic; silver, dwarven, elven, orcish (and scaled, falmer) Rare; imperial,
+   steel, leather, Ancient Nord Uncommon; iron, hide, fur, studded (and wood, forsworn) Common.
+4. **The icon pack's tier** for the name, for clothing, jewellery and staves.
+5. Otherwise **Unclassified**.
+
+Spells and shouts keep their own scale. Enchantment never raises rarity. Grids sort Mythic to Common,
+then quality VI to unimproved, then by name.
+
+## Item pictures: the icon pack
+
+Pictures come from `Data/Magelight/EnhancedCharacterMenu/icons/`. The mod ships the owner's
+*Northglass* pack: 659 base-game weapons, armour, clothing and jewellery (434 pictures, transparent,
+256 px). Its weapons from the earlier *Skyrim Weapon Icons* pack had their flat tier backgrounds
+taken out so the rarity colour shows behind them. Armour and jewellery are trimmed to fill the frame;
+weapons sit on the diagonal, tip or head to the top right, zoomed on their best part: a sword's guard,
+an axe's blade, a mace's or staff's head, a bow's grip (`tools/northglass.py`). An item gets the picture
+its name has in `icons/Northglass/index.csv`, or a file named after it (`Daedric_Sword.png`, in any
+folder), or `icons/<plugin>/<form ID>.png`, or `icons/types/<type>.png`. Items without one show their
+name. See `icons/README.txt`; in game, *Item pictures > Write the icon list* writes `icon-list.csv`:
+every item, its rarity and the picture it gets.
+
 ## Using it
 
 * Open the inventory. The character screen shows by default.
 * **G** switches between the character screen and the item list (rebindable).
-* **Mouse wheel** zooms the camera in and out while the character screen is showing.
-* Settings are in FLICK's menu (F7 by default) under *Enhanced Character Menu*,
-  including a layout edit mode where you drag the boxes into place.
+* Hover a box for everything else that fits it; click one to equip it, right-click to take it off.
+* **Mouse wheel** zooms the camera in and out (over the grid it scrolls).
+* **Tab** or **Esc** closes the inventory.
+* Settings are in FLICK's menu (F7 by default) under *Enhanced Character Menu*.
 
 ## Building
 
@@ -49,8 +103,8 @@ cmake --preset vs2022
 cmake --build --preset vs2022
 ```
 
-Every push is also built on GitHub Actions; the DLL is attached to each run as an
-artifact laid out as `SKSE/Plugins/`, ready to install with a mod manager.
+Every push is also built on GitHub Actions; each run's artifact holds `SKSE/Plugins/` (the DLL)
+and `Magelight/EnhancedCharacterMenu/` (the page), ready to install with a mod manager.
 
 Set `-DMOD_ROOT=<your MO2 mod folder>` to have each build copied there.
 
@@ -58,10 +112,15 @@ Set `-DMOD_ROOT=<your MO2 mod folder>` to have each build copied there.
 
 * **ItzIvy05**: [Show Player In Inventory](https://github.com/ItzIvy05/Show-Player-In-Inventory).
   This mod builds on its camera, and the build setup follows its layout.
-* **Fuzzles**: [FLICK](https://github.com/Fuzzlesz/FUCK_API), the UI framework and camera API.
+* **Fuzzles**: [FLICK](https://github.com/Fuzzlesz/FUCK_API), the camera API and settings UI.
+* **Severause**: [Magelight UI](https://github.com/Severause/MagelightUI) (MIT), which draws the page. Its API
+  headers are in `src/Magelight/` with their licence.
+* **Northglass** icon pack and the rarity guide and frame design: the project owner. The weapon art
+  carried over from *Skyrim Weapon Icons* credits the Elder Scrolls Wiki; check its permissions
+  before a public release.
 * **maartenharms**: [Menu Studio](https://github.com/maartenharms/menu-studio), the studio background.
-* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory), for its
-  measured notes on backbuffer formats and icon capture.
+* **skypia0147**: [Grid Inventory](https://github.com/skypia0147-dev/grid-inventory), whose item
+  type names the icon pack's fallbacks use.
 * **alandtse** and the CommonLibSSE-NG contributors: [CommonLibVR (ng)](https://github.com/alandtse/CommonLibVR).
 * The SKSE team.
 

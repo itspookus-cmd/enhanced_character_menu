@@ -1,0 +1,24 @@
+# Hand-picked rarities, checked before an item's material. From the owner's rarity guide
+# (docs/Skyrim-Rarity-Guide.txt in the source repo):
+#   "Reserve Mythic for exceptional artifacts such as Dawnbreaker, Ebony Mail and the Staff of Magnus."
+#   "Classify Chillrend as Legendary even though ordinary glass gear is Epic."
+# One item per line: its name as the game gives the base item, a comma, then Mythic, Legendary, Epic,
+# Rare, Uncommon, Common or Unclassified. A custom name given in game doesn't count: the base item's
+# name is the one looked up. Lines starting with # are notes. Changes show the next time the inventory opens.
+name,rarity
+Dawnbreaker,Mythic
+Ebony Blade,Mythic
+Mace of Molag Bal,Mythic
+Mehrunes' Razor,Mythic
+Volendrung,Mythic
+Wabbajack,Mythic
+Sanguine Rose,Mythic
+Skull of Corruption,Mythic
+Staff of Magnus,Mythic
+Ebony Mail,Mythic
+Savior's Hide,Mythic
+Spellbreaker,Mythic
+Masque of Clavicus Vile,Mythic
+Ring of Hircine,Mythic
+Ring of Namira,Mythic
+Chillrend,Legendary

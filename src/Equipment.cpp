@@ -1,5 +1,8 @@
 #include "Equipment.h"
 
+#include "IconPack.h"
+#include "ItemInfo.h"
+
 // windows.h renames GetObject to GetObjectA, which hides BGSDefaultObjectManager::GetObject
 #undef GetObject
 
@@ -50,7 +53,7 @@ namespace ECM::Equipment
 				return Slot::kLeftHand;
 			}
 			if (a_armor->HasPartOf(BipedSlot::kBody)) {
-				return Slot::kBody;
+				return Slot::kChest;
 			}
 			if (a_armor->HasPartOf(BipedSlot::kHead) || a_armor->HasPartOf(BipedSlot::kHair) || a_armor->HasPartOf(BipedSlot::kCirclet)) {
 				return Slot::kHead;
@@ -62,10 +65,10 @@ namespace ECM::Equipment
 				return Slot::kFeet;
 			}
 			if (a_armor->HasPartOf(BipedSlot::kAmulet)) {
-				return Slot::kNeck;
+				return Slot::kAmulet;
 			}
 			if (a_armor->HasPartOf(BipedSlot::kRing)) {
-				return Slot::kRing1;
+				return Slot::kRing;
 			}
 			return std::nullopt;
 		}
@@ -114,6 +117,7 @@ namespace ECM::Equipment
 				if (targets.empty()) {
 					continue;
 				}
+				const std::string icon = IconPack::PathFor(object);
 
 				auto add = [&](const Candidate& a_base, bool a_wornRight, bool a_wornLeft) {
 					for (const Slot slot : targets) {
@@ -140,6 +144,11 @@ namespace ECM::Equipment
 							c.formID    = object->GetFormID();
 							c.count     = n;
 							c.listIndex = index;
+							c.icon      = icon;
+							c.tier      = std::to_underlying(ItemInfo::TierOf(object, xList));
+							c.quality   = static_cast<std::uint8_t>(ItemInfo::QualityOf(object, xList));
+							c.enchanted = ItemInfo::IsEnchanted(object, xList);
+							c.favorite  = xList->HasType<RE::ExtraHotkey>();
 							const char* name = xList->GetDisplayName(object);
 							c.name      = name && *name ? name : BaseName(object);
 							add(c, xList->HasType<RE::ExtraWorn>(), xList->HasType<RE::ExtraWornLeft>());
@@ -154,6 +163,9 @@ namespace ECM::Equipment
 					c.formID = object->GetFormID();
 					c.count  = count - listed;
 					c.name   = BaseName(object);
+					c.icon   = icon;
+					c.tier      = std::to_underlying(ItemInfo::TierOf(object));
+					c.enchanted = ItemInfo::IsEnchanted(object, nullptr);
 					add(c, false, false);
 				}
 			}
@@ -182,11 +194,19 @@ namespace ECM::Equipment
 			SpellCollector collector;
 			a_player->VisitSpells(collector);
 
+			auto*      favourites = RE::MagicFavorites::GetSingleton();
+			const auto favourite  = [&](RE::TESForm* a_form) {
+				return favourites && std::ranges::find(favourites->spells, a_form) != favourites->spells.end();
+			};
+
 			for (auto* spell : collector.spells) {
 				Candidate c;
 				c.formID = spell->GetFormID();
 				c.name   = BaseName(spell);
 				c.kind   = Kind::kSpell;
+				c.icon   = IconPack::PathFor(spell);
+				c.tier   = std::to_underlying(ItemInfo::TierOf(spell));
+				c.favorite = favourite(spell);
 
 				switch (spell->GetSpellType()) {
 				case RE::MagicSystem::SpellType::kPower:
@@ -218,6 +238,9 @@ namespace ECM::Equipment
 						c.formID   = shout->GetFormID();
 						c.name     = BaseName(shout);
 						c.kind     = Kind::kShout;
+						c.icon     = IconPack::PathFor(shout);
+						c.tier     = std::to_underlying(ItemInfo::TierOf(shout));
+						c.favorite = favourite(shout);
 						c.equipped = power == shout;
 						a_out[Index(Slot::kPower)].push_back(std::move(c));
 					}
@@ -231,10 +254,9 @@ namespace ECM::Equipment
 			AddInventory(a_player, next);
 			AddMagic(a_player, next);
 
-			// a ring can only go in the first ring box in vanilla
-			next[Index(Slot::kRing2)].clear();
-
 			for (auto& list : next) {
+				// the guide's order: equipped first, then Mythic down to Common (Unclassified last), then quality VI down to
+				// unimproved, then by name
 				std::ranges::stable_sort(list, [](const Candidate& a, const Candidate& b) {
 					if (a.equipped != b.equipped) {
 						return a.equipped;
@@ -242,7 +264,15 @@ namespace ECM::Equipment
 					if (a.kind != b.kind) {
 						return a.kind < b.kind;
 					}
-					return a.name < b.name;
+					const int rankA = ItemInfo::TierRank(static_cast<ItemInfo::Tier>(a.tier));
+					const int rankB = ItemInfo::TierRank(static_cast<ItemInfo::Tier>(b.tier));
+					if (rankA != rankB) {
+						return rankA > rankB;
+					}
+					if (a.quality != b.quality) {
+						return a.quality > b.quality;
+					}
+					return _stricmp(a.name.c_str(), b.name.c_str()) < 0;
 				});
 			}
 			g_candidates = std::move(next);
@@ -275,6 +305,77 @@ namespace ECM::Equipment
 			return byName;
 		}
 
+		// the live inventory entry for an object, and the copy (extra list) a candidate meant, for the favourite mark
+		std::pair<RE::InventoryEntryData*, RE::ExtraDataList*> LiveEntry(RE::PlayerCharacter* a_player, RE::TESBoundObject* a_object,
+			const Candidate& a_candidate)
+		{
+			auto* changes = a_player->GetInventoryChanges();
+			if (!changes || !changes->entryList) {
+				return { nullptr, nullptr };
+			}
+			for (auto* entry : *changes->entryList) {
+				if (!entry || entry->object != a_object) {
+					continue;
+				}
+				if (a_candidate.listIndex < 0 || !entry->extraLists) {
+					return { entry, nullptr };
+				}
+				RE::ExtraDataList* byName = nullptr;
+				std::int32_t       index  = 0;
+				for (auto* xList : *entry->extraLists) {
+					if (xList) {
+						const char* name    = xList->GetDisplayName(a_object);
+						const bool  matches = name && a_candidate.name == name;
+						if (index == a_candidate.listIndex && matches) {
+							return { entry, xList };
+						}
+						if (matches && !byName) {
+							byName = xList;
+						}
+					}
+					++index;
+				}
+				return { entry, byName };
+			}
+			return { nullptr, nullptr };
+		}
+
+		void ToggleFavourite(RE::PlayerCharacter* a_player, RE::TESForm* a_form, const Candidate& a_candidate)
+		{
+			const bool set = !a_candidate.favorite;
+			if (a_candidate.kind != Kind::kItem) {
+				auto* favourites = RE::MagicFavorites::GetSingleton();
+				if (!favourites) {
+					logger::warn("[Favourite] no magic favourites list");
+					return;
+				}
+				if (set) {
+					favourites->SetFavorite(a_form);
+				} else {
+					favourites->RemoveFavorite(a_form);
+				}
+			} else {
+				auto* object  = a_form->As<RE::TESBoundObject>();
+				auto* changes = a_player->GetInventoryChanges();
+				const auto [entry, xList] = object ? LiveEntry(a_player, object, a_candidate) : std::pair<RE::InventoryEntryData*, RE::ExtraDataList*>{};
+				if (!changes || !entry) {
+					logger::warn("[Favourite] {} isn't in the inventory's changed items, so it can't be marked", a_candidate.name);
+					return;
+				}
+				if (a_candidate.listIndex >= 0 && !xList) {
+					logger::warn("[Favourite] {} is no longer in the inventory as it was", a_candidate.name);
+					return;
+				}
+				if (set) {
+					changes->SetFavorite(entry, xList);
+				} else {
+					changes->RemoveFavorite(entry, xList);
+				}
+			}
+			logger::info("[Favourite] {} {} ({:08X}, copy {})", set ? "marked" : "unmarked", a_candidate.name, a_candidate.formID,
+				a_candidate.listIndex);
+		}
+
 		void Apply(const Request& a_request)
 		{
 			auto* player  = RE::PlayerCharacter::GetSingleton();
@@ -285,10 +386,15 @@ namespace ECM::Equipment
 				return;
 			}
 
-			const Slot slot = SLOTS[a_request.box].slot;
-			const auto* hand = slot == Slot::kLeftHand  ? EquipSlot(RE::DEFAULT_OBJECTS::kLeftHandEquip) :
-			                   slot == Slot::kRightHand ? EquipSlot(RE::DEFAULT_OBJECTS::kRightHandEquip) :
-			                                              nullptr;
+			if (a_request.favorite) {
+				ToggleFavourite(player, form, a_request.candidate);
+				return;
+			}
+
+			const Slot  slot      = SLOTS[a_request.box].slot;
+			const auto* leftHand  = EquipSlot(RE::DEFAULT_OBJECTS::kLeftHandEquip);
+			const auto* rightHand = EquipSlot(RE::DEFAULT_OBJECTS::kRightHandEquip);
+			const auto* hand      = slot == Slot::kLeftHand ? leftHand : slot == Slot::kRightHand ? rightHand : nullptr;
 			const char* verb = a_request.unequip ? "unequip" : "equip";
 
 			switch (a_request.candidate.kind) {
@@ -319,6 +425,11 @@ namespace ECM::Equipment
 							logger::warn("[Equip] {} is no longer in the inventory as it was", a_request.candidate.name);
 							return;
 						}
+					}
+					// checked again here: the page's list may be a frame or two old
+					if (player->GetItemCount(object) <= 0) {
+						logger::warn("[Equip] {} isn't in the inventory any more", a_request.candidate.name);
+						return;
 					}
 					// weapons go to the box's hand; armour, shields, two-handers and torches to their own slots
 					const RE::BGSEquipSlot* equipSlot = form->Is(RE::FormType::Weapon) && !IsTwoHanded(form) ? hand : nullptr;
@@ -358,6 +469,7 @@ namespace ECM::Equipment
 			if (a_form) {
 				a_state.formID = a_form->GetFormID();
 				a_state.name   = BaseName(a_form);
+				a_state.icon   = IconPack::PathFor(a_form);
 			}
 		};
 
@@ -375,12 +487,6 @@ namespace ECM::Equipment
 		}
 		fill(at(Slot::kLeftHand), left);
 
-		fill(at(Slot::kRing1), player->GetWornArmor(BipedSlot::kRing));
-
-		auto& ring2     = at(Slot::kRing2);
-		ring2.available = false;
-		ring2.note      = "Skyrim lets you wear one ring";
-
 		RE::TESForm* head = player->GetWornArmor(BipedSlot::kHead);
 		if (!head) {
 			head = player->GetWornArmor(BipedSlot::kHair);
@@ -390,13 +496,45 @@ namespace ECM::Equipment
 		}
 		fill(at(Slot::kHead), head);
 
-		fill(at(Slot::kBody), player->GetWornArmor(BipedSlot::kBody));
+		fill(at(Slot::kChest), player->GetWornArmor(BipedSlot::kBody));
 		fill(at(Slot::kHands), player->GetWornArmor(BipedSlot::kHands));
 		fill(at(Slot::kFeet), player->GetWornArmor(BipedSlot::kFeet));
-		fill(at(Slot::kNeck), player->GetWornArmor(BipedSlot::kAmulet));
+		fill(at(Slot::kAmulet), player->GetWornArmor(BipedSlot::kAmulet));
+		fill(at(Slot::kRing), player->GetWornArmor(BipedSlot::kRing));
+
+		for (const auto& info : SLOTS) {
+			if (IsSpare(info.slot)) {
+				at(info.slot).available = false;  // shown empty; nothing goes in them yet
+			}
+		}
 
 		for (std::size_t i = 0; i < Settings::BOX_COUNT; ++i) {
-			(*next)[i].candidates = g_candidates[i];
+			auto& state      = (*next)[i];
+			state.candidates = g_candidates[i];
+			if (!state.formID) {
+				continue;
+			}
+			// how many: arrows are one stack, maybe split over several copies
+			state.count = 0;
+			for (const auto& c : state.candidates) {
+				if (c.formID == state.formID) {
+					state.count += c.count;
+				}
+			}
+			state.count = std::max(1, state.count);
+			// the equipped copy's tier and extra list, from the scan; else the base item's
+			const auto equipped = std::ranges::find_if(state.candidates,
+				[&](const Candidate& a_c) { return a_c.equipped && a_c.formID == state.formID; });
+			if (equipped != state.candidates.end()) {
+				state.tier      = equipped->tier;
+				state.quality   = equipped->quality;
+				state.enchanted = equipped->enchanted;
+				state.listIndex = equipped->listIndex;
+			} else {
+				auto* form      = RE::TESForm::LookupByID(state.formID);
+				state.tier      = std::to_underlying(ItemInfo::TierOf(form));
+				state.enchanted = ItemInfo::IsEnchanted(form, nullptr);
+			}
 		}
 
 		std::scoped_lock lock{ g_snapshotLock };
